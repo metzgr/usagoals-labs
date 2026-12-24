@@ -1,0 +1,38 @@
+{
+  "name": "usagoals-labs",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "dev": "pnpm --filter apex-frontend build && pnpm --filter gateway dev",
+    "build": "turbo run build",
+    "start": "pnpm --filter gateway start",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "playwright test -c playwright.labs.config.ts",
+    "verify": "turbo run lint typecheck test && pnpm build",
+    "db:check": "pnpm --filter web db:check",
+    "db:init": "pnpm --filter web db:init",
+    "db:seed": "pnpm --filter web db:seed",
+    "db:verify": "pnpm --filter web db:verify",
+    "db:test": "cd apps/web && sh db/local-check.sh",
+    "dev:prototype": "pnpm --filter web dev --port 3001",
+    "start:prototype": "pnpm --filter web start --port 3001",
+    "test:e2e:prototype": "playwright test --config=playwright.config.ts",
+    "catalog": "pnpm --filter gateway catalog",
+    "auth:start": "node supabase/start.mjs",
+    "auth:stop": "supabase stop",
+    "test:catalog": "cd apps/gateway && sh db/check-local.sh",
+    "test:api": "node scripts/check-labs.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.66.1",
+    "prettier": "^3.5",
+    "turbo": "2.11.17",
+    "supabase": "^2.76.0"
+  }
+}

@@ -1,0 +1,438 @@
+{
+  "schema_version": 1,
+  "frontend_client": "apps/apex/src/api/client.ts",
+  "operations": [
+    {
+      "client_path": "/agencies",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "limit"
+      ],
+      "server_path": "/api/agencies",
+      "source": "axios"
+    },
+    {
+      "client_path": "/agencies/{id}/profile",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "agency_id"
+      ],
+      "server_path": "/api/agencies/{agency_id}/profile",
+      "source": "axios"
+    },
+    {
+      "client_path": "/auth/code",
+      "exposure": "internal",
+      "method": "POST",
+      "request_parameters": [
+        "email"
+      ],
+      "server_path": "/api/auth/code",
+      "source": "axios"
+    },
+    {
+      "client_path": "/auth/verify",
+      "exposure": "internal",
+      "method": "POST",
+      "request_parameters": [
+        "email",
+        "token"
+      ],
+      "server_path": "/api/auth/verify",
+      "source": "axios"
+    },
+    {
+      "client_path": "/auth/logout",
+      "exposure": "internal",
+      "method": "POST",
+      "request_parameters": [],
+      "server_path": "/api/auth/logout",
+      "source": "axios"
+    },
+    {
+      "client_path": "/auth/me",
+      "exposure": "internal",
+      "method": "GET",
+      "request_parameters": [],
+      "server_path": "/api/auth/me",
+      "source": "axios"
+    },
+    {
+      "client_path": "/connections/{connectionId}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "connection_key"
+      ],
+      "server_path": "/api/connections/{connection_key}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/documents",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "limit",
+        "offset"
+      ],
+      "server_path": "/api/documents",
+      "source": "axios"
+    },
+    {
+      "client_path": "/documents/{id}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id"
+      ],
+      "server_path": "/api/documents/{document_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/documents/{documentId}/connections",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id",
+        "q"
+      ],
+      "server_path": "/api/documents/{document_id}/connections",
+      "source": "axios"
+    },
+    {
+      "client_path": "/api/documents/{documentId}/connections.csv",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id",
+        "q",
+        "source_type"
+      ],
+      "server_path": "/api/documents/{document_id}/connections.csv",
+      "source": "direct_url"
+    },
+    {
+      "client_path": "/api/documents/{documentId}/pdf",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id"
+      ],
+      "server_path": "/api/documents/{document_id}/pdf",
+      "source": "direct_url"
+    },
+    {
+      "client_path": "/evaluation/{documentId}/review",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id"
+      ],
+      "server_path": "/api/evaluation/{document_id}/review",
+      "source": "axios"
+    },
+    {
+      "client_path": "/extraction-status/{documentId}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id"
+      ],
+      "server_path": "/api/extraction-status/{document_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/extraction/{documentId}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id"
+      ],
+      "server_path": "/api/extraction/{document_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/goals",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "agency_id",
+        "fiscal_year",
+        "limit",
+        "tag"
+      ],
+      "server_path": "/api/goals",
+      "source": "axios"
+    },
+    {
+      "client_path": "/goals/{goalId}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "goal_id"
+      ],
+      "server_path": "/api/goals/{goal_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/goals/{goalId}/objective-match-counts",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "agency_source",
+        "goal_id"
+      ],
+      "server_path": "/api/goals/{goal_id}/objective-match-counts",
+      "source": "axios"
+    },
+    {
+      "client_path": "/measures",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "agency_id",
+        "fiscal_year",
+        "limit",
+        "trend"
+      ],
+      "server_path": "/api/measures",
+      "source": "axios"
+    },
+    {
+      "client_path": "/measures/{measureId}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "measure_id"
+      ],
+      "server_path": "/api/measures/{measure_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/objectives",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "limit"
+      ],
+      "server_path": "/api/objectives",
+      "source": "axios"
+    },
+    {
+      "client_path": "/objectives/{objectiveId}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "objective_id"
+      ],
+      "server_path": "/api/objectives/{objective_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/objectives/{objectiveId}/matches",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "agency_source",
+        "include_nonmatches",
+        "objective_id"
+      ],
+      "server_path": "/api/objectives/{objective_id}/matches",
+      "source": "axios"
+    },
+    {
+      "client_path": "/openapi.json",
+      "exposure": "openapi_document",
+      "method": "GET",
+      "request_parameters": [],
+      "server_path": "/api/openapi.json",
+      "source": "axios"
+    },
+    {
+      "client_path": "/plan-elements",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id",
+        "element_type",
+        "goal_id",
+        "limit",
+        "objective_id"
+      ],
+      "server_path": "/api/plan-elements",
+      "source": "axios"
+    },
+    {
+      "client_path": "/plan-elements/{id}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "element_id"
+      ],
+      "server_path": "/api/plan-elements/{element_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/plans",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "agency_source"
+      ],
+      "server_path": "/api/plans",
+      "source": "axios"
+    },
+    {
+      "client_path": "/plans/summary",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [],
+      "server_path": "/api/plans/summary",
+      "source": "axios"
+    },
+    {
+      "client_path": "/press-releases",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "goal_id",
+        "limit",
+        "objective_id",
+        "offset",
+        "source"
+      ],
+      "server_path": "/api/press-releases",
+      "source": "axios"
+    },
+    {
+      "client_path": "/press-releases/sources",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [],
+      "server_path": "/api/press-releases/sources",
+      "source": "axios"
+    },
+    {
+      "client_path": "/press-releases/wins",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "goal_id",
+        "objective_id",
+        "source"
+      ],
+      "server_path": "/api/press-releases/wins",
+      "source": "axios"
+    },
+    {
+      "client_path": "/press-releases/{id}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "goal_id",
+        "objective_id",
+        "press_release_id"
+      ],
+      "server_path": "/api/press-releases/{press_release_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/report-measures/{documentId}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "document_id"
+      ],
+      "server_path": "/api/report-measures/{document_id}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/search",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "a11_term",
+        "agency_id",
+        "document_id",
+        "limit",
+        "node_type",
+        "offset",
+        "q"
+      ],
+      "server_path": "/api/search",
+      "source": "axios"
+    },
+    {
+      "client_path": "/search/catalog",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "a11_term",
+        "agency_id",
+        "document_id",
+        "excerpt_limit",
+        "group_kind",
+        "group_limit",
+        "group_offset",
+        "order",
+        "q",
+        "topline_goals_only"
+      ],
+      "server_path": "/api/search/catalog",
+      "source": "axios"
+    },
+    {
+      "client_path": "/search/catalog/{groupKind}/{groupId}/excerpts",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "a11_term",
+        "entity_type",
+        "group_id",
+        "group_kind",
+        "limit",
+        "offset",
+        "q"
+      ],
+      "server_path": "/api/search/catalog/{group_kind}/{group_id}/excerpts",
+      "source": "axios"
+    },
+    {
+      "client_path": "/themes",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [],
+      "server_path": "/api/themes",
+      "source": "axios"
+    },
+    {
+      "client_path": "/themes/{tag}",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "tag"
+      ],
+      "server_path": "/api/themes/{tag}",
+      "source": "axios"
+    },
+    {
+      "client_path": "/win-impact",
+      "exposure": "public",
+      "method": "GET",
+      "request_parameters": [
+        "agency_id",
+        "geography_id",
+        "goal_id",
+        "limit",
+        "objective_id",
+        "offset",
+        "population_id",
+        "press_release_id"
+      ],
+      "server_path": "/api/win-impact",
+      "source": "axios"
+    }
+  ]
+}

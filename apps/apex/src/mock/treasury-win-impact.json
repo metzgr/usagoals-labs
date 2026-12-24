@@ -1,0 +1,356 @@
+[
+  {
+    "id": 774,
+    "press_release_id": 16167,
+    "goal_id": 8,
+    "objective_id": 28,
+    "scope_tag_id": 5,
+    "scope_tag": "international",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "The action targets cryptocurrency exploitation and digital assets used by adversaries, which relates to combating cyber enemies through financial cybersecurity measures.",
+    "evidence_snippets": [
+      "taken actions that have led to the freezing of nearly half a billion dollars in regime-linked cryptocurrency",
+      "Treasury will vigorously target both traditional sanctions evasion schemes and the exploitation of digital assets"
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 01:07:17.314265",
+    "geographies": [
+      { "id": 1, "geography": "European Union", "confidence": "medium", "impact": 3 },
+      { "id": 2, "geography": "East Asia", "confidence": "low", "impact": 1 },
+      { "id": 3, "geography": "Global markets", "confidence": "medium", "impact": 2 }
+    ],
+    "populations": [
+      { "id": 1, "population": "Working-age adults", "confidence": "medium", "impact": 2 },
+      { "id": 2, "population": "Labor force", "confidence": "high", "impact": 2 }
+    ],
+    "key_stats": [{ "id": 1, "stat": "Nearly $500M in crypto assets frozen", "confidence": "medium" }],
+    "organization_mentions": [
+      {
+        "id": 1,
+        "press_release_id": 16167,
+        "agency_id": 12,
+        "mention_text": "Office of Foreign Assets Control",
+        "evidence_text": "Sanctions enforcement referenced in the release.",
+        "source_page": 1,
+        "mention_role": "lead",
+        "relationship_summary": "Lead sanctions authority",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Office of Foreign Assets Control",
+        "agency_abbreviation": "OFAC"
+      }
+    ]
+  },
+  {
+    "id": 894,
+    "press_release_id": 16162,
+    "goal_id": 1,
+    "objective_id": 4,
+    "scope_tag_id": 1,
+    "scope_tag": "national",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "The press release documents concrete reductions in federal outlays including an 17% ($84 billion) decrease in spending at EPA, FEMA, and Department of Education, which supports eliminating waste through reduced disbursements.",
+    "evidence_snippets": [
+      "a group of other outlays fell by 17% (or $84 billion), primarily due to a reduction in disbursements by the Environmental Protection Agency and the Federal Emergency Management Agency, as well as lower Department of Education outlays"
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 01:22:16.760104",
+    "geographies": [
+      { "id": 4, "geography": "United States", "confidence": "high", "impact": 4 },
+      { "id": 5, "geography": "Washington, DC", "confidence": "medium", "impact": 1 },
+      { "id": 6, "geography": "Midwest", "confidence": "low", "impact": 1 }
+    ],
+    "populations": [
+      { "id": 3, "population": "Urban Areas", "confidence": "medium", "impact": 2 },
+      { "id": 4, "population": "White", "confidence": "low", "impact": 1 }
+    ],
+    "key_stats": [{ "id": 2, "stat": "17% ($84B) decrease in outlays", "confidence": "high" }],
+    "organization_mentions": [
+      {
+        "id": 2,
+        "press_release_id": 16162,
+        "agency_id": 14,
+        "mention_text": "Department of Education",
+        "evidence_text": "Lower Department of Education outlays referenced.",
+        "source_page": 2,
+        "mention_role": "partner",
+        "relationship_summary": "Spending reductions cited",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Department of Education",
+        "agency_abbreviation": "ED"
+      }
+    ]
+  },
+  {
+    "id": 998,
+    "press_release_id": 17175,
+    "goal_id": 8,
+    "objective_id": 27,
+    "scope_tag_id": 2,
+    "scope_tag": "multi-state",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "The webinar series and free Timesheet App represent digital-first service delivery built for real people (employers, workers, parents) rather than bureaucratic processes.",
+    "evidence_snippets": [
+      "hosting a webinar series in May to provide information and resources on how to comply with regulations",
+      "Attendance is free, but registration is required for all events",
+      "Download the agency's free Timesheet App for iOS and Android devices to track hours and pay"
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 17:47:45.049266",
+    "geographies": [
+      { "id": 7, "geography": "Texas", "confidence": "medium", "impact": 2 },
+      { "id": 8, "geography": "Georgia", "confidence": "medium", "impact": 1 },
+      { "id": 9, "geography": "Midwest", "confidence": "low", "impact": 1 }
+    ],
+    "populations": [
+      { "id": 5, "population": "Working-age adults", "confidence": "medium", "impact": 1 },
+      { "id": 6, "population": "Seniors/Elderly", "confidence": "low", "impact": 1 }
+    ],
+    "key_stats": [
+      { "id": 3, "stat": "Three compliance webinars promoted", "confidence": "medium" },
+      { "id": 4, "stat": "Mobile timesheet app highlighted", "confidence": "medium" }
+    ],
+    "organization_mentions": [
+      {
+        "id": 3,
+        "press_release_id": 17175,
+        "agency_id": 17,
+        "mention_text": "Department of Labor",
+        "evidence_text": "Training resources delivered by the Department of Labor.",
+        "source_page": 3,
+        "mention_role": "lead",
+        "relationship_summary": "Lead agency on compliance outreach",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Department of Labor",
+        "agency_abbreviation": "DOL"
+      }
+    ]
+  },
+  {
+    "id": 1142,
+    "press_release_id": 17170,
+    "goal_id": 6,
+    "objective_id": 21,
+    "scope_tag_id": 3,
+    "scope_tag": "state",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "Training webinars to improve contractor compliance with prevailing wage laws directly support holding contractors accountable through education and compliance assistance.",
+    "evidence_snippets": [
+      "part of its ongoing effort to increase awareness and improve compliance",
+      "part of the department's commitment to providing employers with useful training and assistance to avoid non-compliance with prevailing wage laws"
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 18:05:44.484849",
+    "geographies": [
+      { "id": 10, "geography": "California", "confidence": "high", "impact": 2 },
+      { "id": 11, "geography": "Southwest", "confidence": "medium", "impact": 1 }
+    ],
+    "populations": [
+      { "id": 7, "population": "Labor force", "confidence": "medium", "impact": 2 },
+      { "id": 8, "population": "Metropolitan Statistical Areas", "confidence": "medium", "impact": 1 }
+    ],
+    "key_stats": [{ "id": 5, "stat": "Prevailing wage webinar series delivered", "confidence": "medium" }],
+    "organization_mentions": [
+      {
+        "id": 4,
+        "press_release_id": 17170,
+        "agency_id": 18,
+        "mention_text": "Wage and Hour Division",
+        "evidence_text": "Compliance training hosted by the Wage and Hour Division.",
+        "source_page": 2,
+        "mention_role": "support",
+        "relationship_summary": "Compliance assistance partner",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Wage and Hour Division",
+        "agency_abbreviation": "WHD"
+      }
+    ]
+  },
+  {
+    "id": 1178,
+    "press_release_id": 17169,
+    "goal_id": 8,
+    "objective_id": 27,
+    "scope_tag_id": 4,
+    "scope_tag": "local",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "The press release demonstrates digital-first service delivery through the Workers Owed Wages online search tool and mobile timesheet app, making government services more accessible to real people.",
+    "evidence_snippets": [
+      "use our online search tool, Workers Owed Wages, to find out if they are owed back wages",
+      "Download the agency's free timesheet app for iOS and Android devices to track hours and pay"
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 18:10:14.902973",
+    "geographies": [
+      { "id": 12, "geography": "Chicago, IL", "confidence": "medium", "impact": 1 },
+      { "id": 13, "geography": "Midwest", "confidence": "medium", "impact": 1 }
+    ],
+    "populations": [
+      { "id": 9, "population": "Urban Areas", "confidence": "medium", "impact": 1 },
+      { "id": 10, "population": "Poverty status", "confidence": "medium", "impact": 1 }
+    ],
+    "key_stats": [{ "id": 6, "stat": "Workers Owed Wages search tool promoted", "confidence": "medium" }],
+    "organization_mentions": [
+      {
+        "id": 5,
+        "press_release_id": 17169,
+        "agency_id": 18,
+        "mention_text": "Wage and Hour Division",
+        "evidence_text": "Division services highlighted for local workers.",
+        "source_page": 2,
+        "mention_role": "lead",
+        "relationship_summary": "Direct service delivery",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Wage and Hour Division",
+        "agency_abbreviation": "WHD"
+      }
+    ]
+  },
+  {
+    "id": 1688,
+    "press_release_id": 17152,
+    "goal_id": 8,
+    "objective_id": 27,
+    "scope_tag_id": 1,
+    "scope_tag": "national",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "The launch of digital tools including a webpage, video series, and search tool provides digital-first services designed for real people (employers and workers).",
+    "evidence_snippets": [
+      "The new tools include a compliance assistance webpage, a video series on the Family and Medical Leave Act, and revamped compliance assistance toolkits for various industries.",
+      "the resources also provide American businesses and workers with simple, straightforward guidance on understanding federal labor laws",
+      "including a search tool that workers can use if they think they may be owed back wages collected by the division"
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 19:13:44.957268",
+    "geographies": [
+      { "id": 14, "geography": "Midwest", "confidence": "medium", "impact": 2 },
+      { "id": 15, "geography": "Northeast", "confidence": "medium", "impact": 1 },
+      { "id": 16, "geography": "Texas", "confidence": "low", "impact": 1 }
+    ],
+    "populations": [
+      { "id": 11, "population": "Rural Areas", "confidence": "low", "impact": 2 },
+      { "id": 12, "population": "Working-age adults", "confidence": "medium", "impact": 1 }
+    ],
+    "key_stats": [{ "id": 7, "stat": "Compliance assistance toolkit updated", "confidence": "medium" }],
+    "organization_mentions": [
+      {
+        "id": 6,
+        "press_release_id": 17152,
+        "agency_id": 17,
+        "mention_text": "Department of Labor",
+        "evidence_text": "National compliance tools launched by DOL.",
+        "source_page": 2,
+        "mention_role": "lead",
+        "relationship_summary": "National service rollout",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Department of Labor",
+        "agency_abbreviation": "DOL"
+      }
+    ]
+  },
+  {
+    "id": 1802,
+    "press_release_id": 17148,
+    "goal_id": 6,
+    "objective_id": 21,
+    "scope_tag_id": 3,
+    "scope_tag": "state",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "The court judgment holding a contractor accountable for wage violations and assessing civil penalties demonstrates enforcement action against a contractor for non-compliance, which supports holding contractors accountable.",
+    "evidence_snippets": [
+      "Any employer found denying workers their required wages will be held accountable by the U.S. Department of Labor",
+      "The U.S. Department of Labor has obtained a consent judgment to recover $147,708 in back wages and liquidated damages",
+      "the division assessed Collum Roofing a $12,320 civil money penalty"
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 19:28:16.540816",
+    "geographies": [
+      { "id": 17, "geography": "Texas", "confidence": "medium", "impact": 2 },
+      { "id": 18, "geography": "Southwest", "confidence": "low", "impact": 1 }
+    ],
+    "populations": [
+      { "id": 13, "population": "Labor force", "confidence": "medium", "impact": 1 },
+      { "id": 14, "population": "Black or African American", "confidence": "low", "impact": 1 }
+    ],
+    "key_stats": [
+      { "id": 8, "stat": "$147,708 in back wages recovered", "confidence": "high" },
+      { "id": 9, "stat": "$12,320 civil penalty assessed", "confidence": "medium" }
+    ],
+    "organization_mentions": [
+      {
+        "id": 7,
+        "press_release_id": 17148,
+        "agency_id": 17,
+        "mention_text": "U.S. Department of Labor",
+        "evidence_text": "Department of Labor enforcement action cited.",
+        "source_page": 1,
+        "mention_role": "lead",
+        "relationship_summary": "Enforcement authority",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Department of Labor",
+        "agency_abbreviation": "DOL"
+      }
+    ]
+  },
+  {
+    "id": 1838,
+    "press_release_id": 17147,
+    "goal_id": 8,
+    "objective_id": 27,
+    "scope_tag_id": 6,
+    "scope_tag": "unknown",
+    "status": "match",
+    "confidence": "medium",
+    "rationale": "The press release demonstrates digital-first service delivery through a mobile timesheet app, compliance assistance hub, and search tool that directly serve workers and employers.",
+    "evidence_snippets": [
+      "The agency created an improved compliance assistance hub, updated compliance videos on the Fair Labor Standards Act, and created a YouTube series on the Family and Medical Leave Act.",
+      "including a search tool that workers can use if they think they may be owed back wages collected by the division.",
+      "Download the agency's free timesheet app for iOS and Android devices to track hours and pay."
+    ],
+    "model": "claude_4_5_sonnet",
+    "matched_at": "2026-05-26 19:32:44.924569",
+    "geographies": [
+      { "id": 19, "geography": "Unspecified", "confidence": "low", "impact": 1 },
+      { "id": 20, "geography": "Northeast", "confidence": "low", "impact": 1 }
+    ],
+    "populations": [
+      { "id": 15, "population": "Minors", "confidence": "low", "impact": 1 },
+      { "id": 16, "population": "American Indian or Alaska Native", "confidence": "low", "impact": 0 },
+      { "id": 17, "population": "Native Hawaiian or Other Pacific Islander", "confidence": "low", "impact": 0 },
+      { "id": 18, "population": "Asian", "confidence": "low", "impact": 1 }
+    ],
+    "key_stats": [
+      { "id": 10, "stat": "Compliance hub refreshed", "confidence": "medium" },
+      { "id": 11, "stat": "YouTube series launched", "confidence": "medium" }
+    ],
+    "organization_mentions": [
+      {
+        "id": 8,
+        "press_release_id": 17147,
+        "agency_id": 17,
+        "mention_text": "Department of Labor",
+        "evidence_text": "Digital service updates issued by the Department of Labor.",
+        "source_page": 1,
+        "mention_role": "lead",
+        "relationship_summary": "Service modernization lead",
+        "match_method": "agency_name",
+        "confidence": "medium",
+        "agency_name": "Department of Labor",
+        "agency_abbreviation": "DOL"
+      }
+    ]
+  }
+]

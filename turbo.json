@@ -1,0 +1,18 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": [
+        "NEXT_PUBLIC_SITE_*",
+        "NEXT_PUBLIC_PRODUCT_NAME",
+        "NEXT_PUBLIC_ENABLE_SAMPLE_FEED",
+        "USAGOALS_CATALOG"
+      ]
+    },
+    "lint": {},
+    "typecheck": {},
+    "test": {}
+  }
+}

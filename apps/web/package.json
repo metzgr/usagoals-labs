@@ -1,0 +1,42 @@
+{
+  "name": "web",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "db:check": "tsx --env-file-if-exists=.env.local db/manage.ts check",
+    "db:init": "tsx --env-file-if-exists=.env.local db/manage.ts init",
+    "db:seed": "tsx --env-file-if-exists=.env.local db/manage.ts seed",
+    "db:verify": "tsx --env-file-if-exists=.env.local db/manage.ts verify"
+  },
+  "dependencies": {
+    "@fontsource-variable/libre-franklin": "5.3.1",
+    "@fontsource-variable/oswald": "5.3.1",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "postcss": "^8",
+    "tailwindcss": "4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^4"
+  }
+}
