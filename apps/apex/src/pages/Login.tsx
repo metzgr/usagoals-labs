@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VisualPanel } from "@/components/ui/visual-panel";
 
+const USA_LOGO = new URL("../assets/usa-logo-compact.svg", import.meta.url).href;
 const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
 const EMAIL_ERROR = "Enter your work email address ending in .gov.";
 const CODE_ERROR = "Enter the 6 to 10 digits from your email.";
@@ -81,7 +82,7 @@ export default function Login({ next }: { next: string }) {
         data-login-form-panel=""
         className="login-form-panel grid min-w-0 grid-cols-1 px-6 sm:px-10"
       >
-        <img src="/icons/usa-logo-compact.svg" alt="USA" width={59} height={32} />
+        <img src={USA_LOGO} alt="USA" width={59} height={32} />
         <form className="w-full max-w-sm place-self-center" onSubmit={(event) => submit(event, sent)}>
           <p className="font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
             USA Goals

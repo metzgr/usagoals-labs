@@ -25,9 +25,20 @@ async function expectLoginLayout(page: Page) {
   const logo = panel.locator('img');
   await expect(logo).toHaveCount(1);
   await expect(logo).toHaveAttribute('alt', 'USA');
-  await expect(logo).toHaveAttribute('src', '/icons/usa-logo-compact.svg');
   await expect(panel.locator('figcaption')).toHaveCount(0);
-  await logo.evaluate((img: HTMLImageElement) => img.decode());
+  const ink = await logo.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.drawImage(img, 0, 0, 59, 32);
+    const points = [
+      [2, 10], // U stem
+      [29, 15], // S spine
+      [48, 20], // A crossbar
+    ];
+    return points.map(([x, y]) => Array.from(context.getImageData(x, y, 1, 1).data));
+  });
+  const brandBlack = [0x0c, 0x0a, 0x09, 255];
+  expect(ink).toEqual([brandBlack, brandBlack, brandBlack]);
   const mark = await logo.boundingBox();
   const fields = await panel.locator('form').boundingBox();
   if (!mark || !fields) throw new Error('Missing login logo or form');
