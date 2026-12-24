@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { SignOutButton } from "@/auth/SignOutButton";
+import { AccountControl } from "@/auth/AccountControl";
 
 export function UsgBanner({
   collapseOnPlanScroll = false,
@@ -59,7 +59,7 @@ export function UsgBanner({
             </p>
           </div>
           <div className="flex flex-1 justify-end">
-            <SignOutButton />
+            <AccountControl />
           </div>
         </aside>
       </div>

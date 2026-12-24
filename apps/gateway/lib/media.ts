@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { createHash } from 'node:crypto';
+import { localAdminEmail } from './local-demo';
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -19,7 +20,8 @@ export function isAsset(path: string) {
   return /^\/(assets|icons|fonts|artwork)\//.test(path) || path === '/usa-logo.svg';
 }
 
-export async function frontend(path: string) {
+export async function frontend(request: Request) {
+  const path = new URL(request.url).pathname;
   const shell = !isAsset(path);
   const root = resolve('../apex/dist');
   const filename = shell ? 'index.html' : decodeURIComponent(path.slice(1));
@@ -36,9 +38,11 @@ export async function frontend(path: string) {
     return new Response(shell ? 'Build the Apex frontend before starting Labs.' : null, {
       status: shell ? 503 : 404,
     });
-  const localLogin = path === '/login' && process.env.SUPABASE_URL === 'http://127.0.0.1:54321';
-  const content = localLogin
-    ? bytes.toString().replace('</head>', '<meta name="labs-local-inbox"></head>')
+  const demoEmail = path === '/login' && localAdminEmail(request);
+  const content = demoEmail
+    ? bytes
+        .toString()
+        .replace('</head>', `<meta name="labs-local-inbox" content="${demoEmail}"></head>`)
     : new Uint8Array(bytes);
   return new Response(content, {
     headers: {

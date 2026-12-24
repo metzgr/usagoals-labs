@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { authRoute, requireUser } from './auth';
+import { frontend } from './media';
 
 const auth = vi.hoisted(() => ({
   signInWithOtp: vi.fn(),
@@ -10,6 +11,9 @@ const auth = vi.hoisted(() => ({
 }));
 const client = vi.hoisted(() => vi.fn(() => ({ auth })));
 vi.mock('server-only', () => ({}));
+vi.mock('node:fs/promises', () => ({
+  readFile: async () => Buffer.from('<html><head></head></html>'),
+}));
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: vi.fn() }) }));
 vi.mock('@supabase/ssr', () => ({ createServerClient: client }));
 
@@ -33,6 +37,106 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe('local team administrator', () => {
+  const admin = { ...user, email: 'admin@example.gov' };
+  const normal = { authenticated: true, authentication_enabled: true };
+
+  it.each(['127.0.0.1:3000', 'localhost:3000', '[::1]:3000'])(
+    'provides the same local sign-in hint and team for %s',
+    async (host) => {
+      const headers = { host };
+      vi.stubEnv('GATEWAY_ORIGIN', 'http://' + host);
+      const login = await frontend(new Request(origin + '/login', { headers }));
+      expect(await login.text()).toContain(
+        '<meta name="labs-local-inbox" content="admin@example.gov">',
+      );
+      expect(
+        await (await frontend(new Request(origin + '/explore', { headers }))).text(),
+      ).not.toContain('labs-local-inbox');
+      auth.getUser.mockResolvedValue({ data: { user: admin }, error: null });
+      const result = await authRoute(new Request(me, { headers }));
+      expect(await result.json()).toEqual({
+        ...normal,
+        team: {
+          role: 'team_admin',
+          organization: 'General Services Administration',
+          name: 'Performance Management',
+        },
+      });
+      expect(auth.getUser).toHaveBeenCalledTimes(1);
+      expect(result.headers.get('cache-control')).toContain('no-store');
+      expect(await requireUser(me)).toBeNull();
+    },
+  );
+
+  it.each([
+    { base: 'https://labs.example.gov' },
+    { host: 'localhost.example.gov' },
+    { host: '192.168.0.1:3000' },
+    { forwarded: 'labs.example.gov' },
+    { canonical: 'https://labs.example.gov' },
+    { canonical: 'https://localhost@labs.example.gov' },
+    { supabase: 'https://project.supabase.co' },
+  ])(
+    'suppresses both the hint and the team outside the local stack %o',
+    async ({
+      base,
+      host,
+      forwarded,
+      canonical,
+      supabase,
+    }: {
+      base?: string;
+      host?: string;
+      forwarded?: string;
+      canonical?: string;
+      supabase?: string;
+    }) => {
+      if (canonical) vi.stubEnv('GATEWAY_ORIGIN', canonical);
+      if (supabase) vi.stubEnv('SUPABASE_URL', supabase);
+      const headers = {
+        host: host ?? 'localhost:3000',
+        'x-forwarded-host': forwarded ?? '127.0.0.1:3000',
+      };
+      const login = await frontend(new Request((base ?? origin) + '/login', { headers }));
+      expect(await login.text()).not.toContain('labs-local-inbox');
+      auth.getUser.mockResolvedValue({ data: { user: admin }, error: null });
+      const result = await authRoute(new Request((base ?? origin) + '/api/auth/me', { headers }));
+      expect(await result.json()).toEqual(normal);
+    },
+  );
+
+  it('fails closed when the configured origin is not a URL', async () => {
+    vi.stubEnv('GATEWAY_ORIGIN', 'not an origin');
+    const login = await frontend(new Request(origin + '/login'));
+    expect(await login.text()).not.toContain('labs-local-inbox');
+    auth.getUser.mockResolvedValue({ data: { user: admin }, error: null });
+    const result = await authRoute(me);
+    expect(result.status).toBe(503);
+    expect(await result.json()).not.toHaveProperty('team');
+  });
+
+  it('never derives a role from request parameters, user metadata, or unverified addresses', async () => {
+    const request = new Request(me.url + '?email=admin@example.gov&role=team_admin', {
+      headers: { 'x-user-email': 'admin@example.gov', 'x-user-role': 'team_admin' },
+    });
+    const metadata = { email: admin.email, role: 'team_admin' };
+    auth.getUser.mockResolvedValue({
+      data: { user: { ...user, user_metadata: metadata, app_metadata: metadata } },
+      error: null,
+    });
+    expect(await (await authRoute(request)).json()).toEqual(normal);
+    for (const candidate of [
+      null,
+      { ...admin, email_confirmed_at: null },
+      { ...admin, is_anonymous: true },
+    ]) {
+      auth.getUser.mockResolvedValue({ data: { user: candidate }, error: null });
+      expect(await (await authRoute(request)).json()).toEqual({ ...normal, authenticated: false });
+    }
+  });
 });
 
 describe('government email access', () => {

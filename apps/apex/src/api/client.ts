@@ -35,6 +35,11 @@ installApiResilience(api, {
 export type AuthenticationStatus = {
   authenticated: boolean;
   authentication_enabled: boolean;
+  team?: {
+    role: "team_admin";
+    organization: string;
+    name: string;
+  };
 };
 
 export async function getAuthenticationStatus(): Promise<AuthenticationStatus> {

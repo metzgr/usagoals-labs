@@ -3,6 +3,7 @@ import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import type { AuthError, User } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { localAdminEmail } from './local-demo';
 
 // Keep this in sync with the before-user-created hook in supabase/migrations.
 const govAddress =
@@ -72,25 +73,42 @@ function authFailure(error: AuthError, message: string) {
 }
 
 // Always ask Auth for the current user. Cookie contents alone cannot authorize a request.
-export async function requireUser(request: Request): Promise<Response | null> {
+async function checkSession(request: Request): Promise<string | Response> {
   try {
     const auth = await authClient(request);
     const { data, error } = await auth.getUser();
     if (error && serviceFailure(error)) return unavailable();
-    if (!error && verifiedAddress(data.user)) return null;
+    const address = error ? null : verifiedAddress(data.user);
+    if (address) return address;
     return json({ error: 'Please sign in with a verified .gov email address.' }, 401);
   } catch {
     return unavailable();
   }
 }
 
+export async function requireUser(request: Request): Promise<Response | null> {
+  const result = await checkSession(request);
+  return typeof result === 'string' ? null : result;
+}
+
 export async function authRoute(request: Request): Promise<Response> {
   const route = new URL(request.url).pathname;
   if (route === '/api/auth/me') {
     if (request.method !== 'GET') return json({ error: 'Use GET.' }, 405);
-    const denied = await requireUser(request);
-    if (denied?.status === 503) return denied;
-    return json({ authenticated: !denied, authentication_enabled: true });
+    const session = await checkSession(request);
+    if (typeof session !== 'string' && session.status === 503) return session;
+    return json({
+      authenticated: typeof session === 'string',
+      authentication_enabled: true,
+      team:
+        session === localAdminEmail(request)
+          ? {
+              role: 'team_admin',
+              organization: 'General Services Administration',
+              name: 'Performance Management',
+            }
+          : undefined,
+    });
   }
   if (!['/api/auth/code', '/api/auth/verify', '/api/auth/logout'].includes(route))
     return json({ error: 'Not found.' }, 404);

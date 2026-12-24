@@ -10,6 +10,7 @@ import {
 import axios from "axios";
 
 import {
+  type AuthenticationStatus,
   getAuthenticationStatus,
   logout as requestLogout,
 } from "@/api/client";
@@ -19,6 +20,7 @@ type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "unavailable
 type AuthContextValue = {
   authenticationEnabled: boolean;
   status: AuthStatus;
+  team: AuthenticationStatus["team"];
   logout: () => Promise<void>;
 };
 
@@ -26,14 +28,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
-  const [authenticationEnabled, setAuthenticationEnabled] = useState(true);
+  const [session, setSession] = useState<AuthenticationStatus>();
 
   useEffect(() => {
     let isCurrent = true;
     getAuthenticationStatus()
       .then((data) => {
         if (!isCurrent) return;
-        setAuthenticationEnabled(data.authentication_enabled);
+        setSession(data);
         setStatus(data.authenticated ? "authenticated" : "unauthenticated");
       })
       .catch((error: unknown) => {
@@ -55,8 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ authenticationEnabled, logout, status }),
-    [authenticationEnabled, logout, status],
+    () => ({
+      authenticationEnabled: session?.authentication_enabled ?? true,
+      team: session?.authenticated ? session.team : undefined,
+      logout,
+      status,
+    }),
+    [session, logout, status],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

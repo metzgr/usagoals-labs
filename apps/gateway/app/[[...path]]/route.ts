@@ -10,7 +10,7 @@ async function handle(request: Request) {
     if (path.startsWith('/api/auth/')) return authRoute(request);
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return new Response(null, { status: 405 });
-    if (path === '/login' || isAsset(path)) return await frontend(path);
+    if (path === '/login' || isAsset(path)) return await frontend(request);
     const denied = await requireUser(request);
     if (path.startsWith('/api/')) {
       if (denied) return denied;
@@ -34,7 +34,7 @@ async function handle(request: Request) {
         },
       });
     }
-    return await frontend(path);
+    return await frontend(request);
   } catch (error) {
     if (error instanceof RangeError || error instanceof URIError)
       return Response.json(
