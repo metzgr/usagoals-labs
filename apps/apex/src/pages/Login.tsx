@@ -1,12 +1,14 @@
 import axios from "axios";
-import { LogIn, Mail, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, LogIn, Mail, UserRound } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
 import { requestSignInCode, verifySignInCode } from "@/api/client";
 import { userSafeRequestMessage } from "@/api/request-resilience";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VisualPanel } from "@/components/ui/visual-panel";
 
+const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
 const EMAIL_ERROR = "Enter your work email address ending in .gov.";
 const CODE_ERROR = "Enter the 6 to 10 digits from your email.";
 
@@ -26,8 +28,9 @@ function signInError(error: unknown, verifying: boolean): string {
 }
 
 export default function Login({ next }: { next: string }) {
-  const local =
-    typeof document !== "undefined" && document.querySelector('meta[name="labs-local-inbox"]') !== null;
+  const demoEmail = typeof document === "undefined"
+    ? undefined
+    : document.querySelector<HTMLMetaElement>('meta[name="labs-local-inbox"]')?.content;
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
   const [sent, setSent] = useState(false);
@@ -73,44 +76,56 @@ export default function Login({ next }: { next: string }) {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-1.5rem)] items-center justify-center bg-muted/30 px-6 py-12">
-      <section className="w-full min-w-0 max-w-md border border-border bg-background p-8 shadow-sm">
-        <div className="mb-6 flex size-12 items-center justify-center rounded-full bg-foreground text-background">
-          <ShieldCheck className="size-6" aria-hidden="true" />
-        </div>
-        <p className="font-manuka text-4xl font-bold uppercase leading-[0.82] tracking-[-0.0075em] text-foreground">
-          USA Goals
-        </p>
-        <h1 className="mt-2 font-cond text-3xl font-semibold text-foreground">
-          {sent ? "Check your email" : "Sign in"}
-        </h1>
-        <p id="sign-in-instructions" className="mt-3 break-words text-sm leading-6 text-muted-foreground">
-          {sent
-            ? <>Enter the code we sent to <strong>{email}</strong>.</>
-            : local
-              ? "Try a fictional address like reader@example.gov. Codes stay in the local test inbox."
-              : "Use your .gov work email to receive a one-time sign-in code."}
-        </p>
-        {local && sent && (
-          <a
-            className="mt-2 inline-block text-sm font-medium underline underline-offset-4"
-            href="http://127.0.0.1:54324"
-            target="_blank"
-            rel="noreferrer"
+    <div className="grid min-h-[calc(100dvh-1.5rem)] grid-cols-1 grid-rows-[1fr_clamp(8rem,calc(60dvh-13rem),22rem)] md:grid-cols-2 md:grid-rows-1">
+      <section
+        data-login-form-panel=""
+        className="flex min-w-0 items-center justify-center px-6 py-4 sm:px-10"
+      >
+        <form className="w-full max-w-sm" onSubmit={(event) => submit(event, sent)}>
+          <p className="font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
+            USA Goals
+          </p>
+          <h1 className="mt-8 font-cond text-3xl font-semibold">
+            {sent ? "Check your inbox" : "Sign in"}
+          </h1>
+          <p
+            id="sign-in-instructions"
+            className="mt-2 min-h-[44px] break-words text-[15px] leading-[22px] text-muted-foreground"
           >
-            Open test inbox
-          </a>
-        )}
+            {sent ? (
+              <>
+                Enter the code we sent to
+                <strong className="block font-medium text-foreground">{email}</strong>
+              </>
+            ) : demoEmail ? (
+              "Use a fictional .gov address. We’ll send a code to the local test inbox."
+            ) : (
+              "Use your .gov work email to receive a one-time sign-in code."
+            )}
+          </p>
 
-        <form className="mt-5" onSubmit={(event) => submit(event, sent)}>
-          <label className="text-sm font-medium" htmlFor="sign-in-input">
-            {sent ? "Verification code" : "Work email"}
-          </label>
+          <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
+            <label className="text-sm font-medium leading-5" htmlFor="sign-in-input">
+              {sent ? "Verification code" : "Work email"}
+            </label>
+            {demoEmail && sent && (
+              <a
+                className="inline-flex items-center gap-1 text-sm font-medium leading-5 underline-offset-4 hover:underline"
+                href="http://127.0.0.1:54324"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open test inbox
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
           <Input
             key={sent ? "token" : "email"}
             ref={input}
             id="sign-in-input"
             className="mt-2 text-base"
+            placeholder={sent ? undefined : "you@agency.gov"}
             name={sent ? "token" : "email"}
             type={sent ? "text" : "email"}
             inputMode={sent ? "numeric" : "email"}
@@ -141,12 +156,28 @@ export default function Login({ next }: { next: string }) {
           )}
           {notice && <p className="mt-4 text-sm" role="status">{notice}</p>}
 
-          <Button type="submit" disabled={!!pending} className="mt-5 w-full gap-2">
+          <Button type="submit" disabled={!!pending} className="mt-4 w-full gap-2">
             {sent ? <LogIn className="size-4" aria-hidden /> : <Mail className="size-4" aria-hidden />}
             {sent
               ? pending === "verify" ? "Signing in…" : "Sign in"
               : pending === "send" ? "Sending…" : "Send code"}
           </Button>
+          {demoEmail && !sent && (
+            <Button
+              type="button"
+              variant="link"
+              className="mt-3 w-full gap-2 text-muted-foreground"
+              disabled={!!pending}
+              onClick={() => {
+                setEmail(demoEmail);
+                setError("");
+                input.current?.focus();
+              }}
+            >
+              <UserRound className="size-4" aria-hidden="true" />
+              Use demo administrator
+            </Button>
+          )}
           {sent && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <Button
@@ -176,6 +207,17 @@ export default function Login({ next }: { next: string }) {
           )}
         </form>
       </section>
+      <div data-login-art="" className="flex min-h-0 p-4" aria-hidden="true">
+        <VisualPanel>
+          <img
+            src={USA_MAP}
+            alt=""
+            width={1605}
+            height={1263}
+            className="absolute inset-0 m-auto h-4/5 w-4/5 object-contain"
+          />
+        </VisualPanel>
+      </div>
     </div>
   );
 }

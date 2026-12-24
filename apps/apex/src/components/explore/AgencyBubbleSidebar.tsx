@@ -4,6 +4,7 @@ import * as d3 from "d3";
 import "d3-transition";
 
 import type { SearchAgencyBreakdown, SearchCatalogGroupType } from "@/api/client";
+import { VisualPanel } from "@/components/ui/visual-panel";
 import {
   agencyTooltipCategories,
   layoutAgencyBubbleGroups,
@@ -170,10 +171,7 @@ function BubblePanel({
   const tooltipMax = Math.max(1, ...tooltipCounts.map((category) => category.count));
 
   return (
-    <section
-      className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-muted/60"
-      aria-busy={loading}
-    >
+    <VisualPanel aria-busy={loading}>
       <h3 className="pointer-events-none absolute left-4 top-4 z-10 inline-flex h-5 items-center rounded-full border border-taupe-400/50 bg-transparent px-2 py-0 text-xs font-medium leading-5 text-foreground">
         {title}
       </h3>
@@ -330,7 +328,7 @@ function BubblePanel({
           </div>
         </div>
       ) : null}
-    </section>
+    </VisualPanel>
   );
 }
 

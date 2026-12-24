@@ -33,7 +33,7 @@ async function submit(value: string) {
 }
 
 async function click(label: string) {
-  const button = page.root.findAllByType("button").find((node) => node.props.children === label);
+  const button = page.root.findAllByType("button").find((node) => node.children.includes(label));
   expect(button).toBeDefined();
   await act(async () => {
     await button!.props.onClick({ preventDefault: vi.fn() });
@@ -50,6 +50,7 @@ describe("email sign-in", () => {
   it("requires a .gov address and keeps leading zeros when verifying a code", async () => {
     renderLogin();
     expect(page.root.findByProps({ id: "sign-in-instructions" }).children.join("")).toContain("work email");
+    expect(page.root.findAllByType("button")).toHaveLength(1);
     expect(input().props.autoComplete).toBe("email");
     await submit("alex@agency.gov.example");
     expect(requestSignInCode).not.toHaveBeenCalled();
@@ -70,16 +71,24 @@ describe("email sign-in", () => {
     expect(replace).toHaveBeenCalledWith(next);
   });
 
-  it("offers the local inbox only when the gateway marks the login page", async () => {
+  it("fills the local demo address without sending or verifying a code automatically", async () => {
     vi.stubGlobal("document", {
-      querySelector: (selector: string) => selector === 'meta[name="labs-local-inbox"]' ? {} : null,
+      querySelector: (selector: string) =>
+        selector === 'meta[name="labs-local-inbox"]' ? { content: "admin@example.gov" } : null,
     });
     renderLogin();
-    expect(page.root.findByProps({ id: "sign-in-instructions" }).children.join("")).toContain("reader@example.gov");
+    expect(page.root.findByProps({ id: "sign-in-instructions" }).children.join("")).toContain("local test inbox");
     expect(page.root.findAllByType("a")).toHaveLength(0);
-    await submit("reader@example.gov");
+    await click("Use demo administrator");
+    expect(input().props.value).toBe("admin@example.gov");
+    expect(requestSignInCode).not.toHaveBeenCalled();
+    expect(verifySignInCode).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    await submit(input().props.value);
+    expect(requestSignInCode).toHaveBeenCalledWith("admin@example.gov");
+    expect(input().props.autoComplete).toBe("one-time-code");
     const inbox = page.root.findByType("a");
-    expect(inbox.children).toEqual(["Open test inbox"]);
+    expect(inbox.children).toContain("Open test inbox");
     expect(inbox.props).toMatchObject({
       href: "http://127.0.0.1:54324",
       target: "_blank",
