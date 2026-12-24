@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="59" height="32" viewBox="0 0 59 32">
+<svg xmlns="http://www.w3.org/2000/svg" width="59" height="32" viewBox="0 0 59 32" fill="#0C0A09">
   <title>USA compact</title>
-  <path fill="#0C1DC9" d="
+  <path d="
     M0 4.38H4.88V18.96
     C4.88 22.16 6 23.88 9.1 23.88
     C12.2 23.88 13.32 22.16 13.32 18.96
     V4.38H18.2V18.96
     C18.2 25.06 14.9 28.08 9.1 28.08
     C3.3 28.08 0 25.06 0 18.96Z"/>
-  <path fill="#EF2019" transform="translate(0.30)" d="
+  <path transform="translate(0.30)" d="
     M24.29 7.73
     C24.29 5.78 26.37 4.95 28.31 4.95
     C31.43 4.95 32.99 6.78 33.15 10.13
@@ -21,7 +21,7 @@
     C20.96 25.69 24.9 28.08 29.34 28.08
     C33.6 28.08 37.56 25.89 37.56 20.84
     C37.56 13.33 24.29 13.88 24.29 7.73Z"/>
-  <path fill="#0A0D12" transform="translate(0.45)" fill-rule="evenodd" d="
+  <path transform="translate(0.45)" fill-rule="evenodd" d="
     M45.31 4.38H50.36L58.19 27.51H53.18L51.6 22.46H43.88L42.25 27.51H37.37Z
     M47.76 9.86L44.92 18.7H50.52L47.82 9.86Z"/>
 </svg>
