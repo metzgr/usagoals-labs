@@ -75,57 +75,86 @@ async function expectLoginLayout(page: Page) {
   }
 }
 
-async function signIn(page: Page, account: 'regular' | 'demo' = 'regular') {
-  const demo = account === 'demo';
-  const address = demo ? 'admin@example.gov' : 'labs-' + randomUUID() + '@example.gov';
-  // Guard against a local gateway configured to use hosted Supabase Auth.
-  await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
-  await expectLoginLayout(page);
-  const previous = await latestMessageId(address);
-  const email = page.getByLabel('Work email');
-  if (demo) {
-    await page.getByRole('button', { name: 'Use demo administrator' }).click();
-    await expect(email).toHaveValue(address);
-  } else {
-    await email.fill(address);
+// One local reader per worker. Isolated test runs also start with a fresh signup.
+const address = 'labs-' + randomUUID() + '@example.gov';
+const password = randomUUID() + 'Aa1!';
+let registered = false;
+
+async function submitCredentials(page: Page, code?: string) {
+  try {
+    if (code) {
+      await page.getByLabel('Verification code', { exact: true }).focus();
+      await page.keyboard.insertText(code);
+    }
+    await page.getByLabel(code ? 'New password' : 'Password', { exact: true }).focus();
+    await page.keyboard.insertText(password);
+    const name = code ? 'Create account' : 'Sign in';
+    const [result] = await Promise.all([
+      page.waitForResponse(code ? '**/api/auth/verify' : '**/api/auth/password'),
+      page.getByRole('button', { name, exact: true }).click(),
+    ]);
+    expect(result.request().method()).toBe('POST');
+    expect(result.status()).toBe(200);
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  } catch {
+    // Keep secrets out of Playwright's failure context.
+    await page.close();
+    throw new Error('Local reader authentication failed.');
   }
+  await expect(page.getByRole('button', { name: 'Team administrator' })).toHaveCount(0);
+}
+
+async function createReader(page: Page) {
+  const login = page.url();
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill(address);
   await page.getByRole('button', { name: 'Send code' }).click();
-  const field = page.getByLabel('Verification code');
-  await expect(field).toBeVisible();
-  await expectLoginLayout(page);
-  if (demo) {
-    expect((await page.request.get('/api/agencies')).status()).toBe(401);
-    await capture(page, 'verify-empty');
-  }
+  await expect(page.getByLabel('Verification code')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open test inbox' })).toHaveAttribute(
     'href',
     'http://127.0.0.1:54324',
   );
+  await expectLoginLayout(page);
+  await capture(page, 'verify-empty');
+  expect((await page.request.get('/api/agencies')).status()).toBe(401);
   let token: string | undefined;
   await expect
     .poll(async () => {
       const id = await latestMessageId(address);
-      if (!id || id === previous) return false;
-      token = await readCode(id);
+      token = id && (await readCode(id));
       return Boolean(token);
     })
     .toBe(true);
-  await field.focus();
-  try {
-    await page.keyboard.insertText(token!);
-    const [result] = await Promise.all([
-      page.waitForResponse('**/api/auth/verify'),
-      page.getByRole('button', { name: 'Sign in' }).click(),
-    ]);
-    expect(result.status()).toBe(200);
-    const name = demo ? 'Team administrator' : 'Sign out';
-    await expect(page.getByRole('button', { name })).toBeVisible();
-  } catch {
-    // Do not attach the code field in Playwright's failure context.
-    await page.close();
-    throw new Error('Local verification did not establish a session.');
+  await submitCredentials(page, token);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/login');
+  expect((await page.request.get('/api/agencies')).status()).toBe(401);
+  await page.goto(login);
+}
+
+async function signIn(page: Page, remember = false) {
+  // Guard against a local gateway configured to use hosted Supabase Auth.
+  await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
+  await expectLoginLayout(page);
+  if (!registered) {
+    await createReader(page);
+    registered = true;
   }
-  if (!demo) await expect(page.getByRole('button', { name: 'Team administrator' })).toHaveCount(0);
+  await page.getByLabel('Email', { exact: true }).fill(address);
+  const checkbox = page.getByRole('checkbox', { name: 'Remember me' });
+  await expect(checkbox).not.toBeChecked();
+  if (remember) await checkbox.check();
+  await submitCredentials(page);
+  const cookies = (await page.context().cookies()).filter(({ name }) =>
+    /^usagoals-auth(?:\.\d+)?$/.test(name),
+  );
+  expect(cookies.length).toBeGreaterThan(0);
+  for (const { httpOnly, expires } of cookies) {
+    expect(httpOnly).toBe(true);
+    if (remember) expect(expires).toBeGreaterThan(Date.now() / 1000);
+    else expect(expires).toBe(-1);
+  }
 }
 
 async function capture(page: Page, name: string) {
@@ -157,20 +186,53 @@ test('guests cannot read catalog data or request a code for a non-government add
   expect(denied.status()).toBe(403);
   await page.goto('/');
   await expect(page).toHaveURL('/login');
-  await expect(page.getByRole('button', { name: 'Use demo administrator' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use dummy account' })).toBeVisible();
   await capture(page, 'sign-in-desktop');
-  await page.getByLabel('Work email').fill('reader@example.com');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Email', { exact: true }).fill('reader@example.com');
   await page.getByRole('button', { name: 'Send code' }).click();
-  await expect(page.getByRole('alert')).toContainText('ending in .gov');
+  await expect(page.getByRole('alert')).toContainText('.gov');
 });
 
-test('demo administrator verifies a code before opening team details and signing out', async ({
-  page,
-}) => {
+test('toggle password visibility and return from signup or recovery', async ({ page }) => {
+  await page.goto('/login');
+  const email = page.getByLabel('Email', { exact: true });
+  const field = page.getByLabel('Password', { exact: true });
+  await expect(email).toHaveAttribute('type', 'email');
+  await expect(field).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(field).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(field).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  const back = page.getByRole('button', { name: 'Back to sign in' });
+  await back.click();
+  // Exercise the recovery UI without sending mail or changing the reader's password.
+  await page.route('**/api/auth/code', (route) => route.fulfill({ json: { ok: true } }));
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+  await email.fill('reader@example.gov');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByLabel('Verification code')).toBeVisible();
+  await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset password' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resend code' })).toBeVisible();
+  await page.getByRole('button', { name: 'Change email' }).click();
+  await back.click();
+  await expect(field).toBeVisible();
+});
+
+test('one click opens the local administrator session without a code', async ({ page }) => {
   await page.goto('/');
-  await signIn(page, 'demo');
+  await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts.push(new URL(request.url()).pathname);
+  });
+  await page.getByRole('button', { name: 'Use dummy account' }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
+  expect(posts).toEqual(['/api/auth/demo']);
   const account = page.getByRole('button', { name: 'Team administrator' });
   const popover = page.getByRole('dialog', { name: 'Team account' });
   await account.click();
@@ -187,14 +249,15 @@ test('demo administrator verifies a code before opening team details and signing
   await capture(page, 'team-account-mobile');
   await popover.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/login');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
   expect((await page.request.get('/api/agencies')).status()).toBe(401);
 });
 
-test('sign in to Home, explore goals, open a plan and agency profile, then sign out', async ({
+test('create an account, sign back in with Remember me and explore the catalog', async ({
   page,
 }) => {
   await page.goto('/');
-  await signIn(page);
+  await signIn(page, true);
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
   await capture(page, 'home-desktop');
@@ -252,7 +315,7 @@ test.describe('mobile', () => {
   test('preserve the search and fragment on sign-in and on session expiry', async ({ page }) => {
     const destination = '/explore?type=goals#results';
     await page.goto(destination);
-    await expect(page.getByLabel('Work email')).toBeVisible();
+    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
     await capture(page, 'sign-in-mobile');
     await signIn(page);
     await expect(page).toHaveURL(destination);
@@ -266,7 +329,7 @@ test.describe('mobile', () => {
     await expect(page.getByRole('button', { name: /^Open Goal:/ }).first()).toBeVisible();
     await page.context().clearCookies();
     await page.getByPlaceholder('Search the Great Experiment at work').fill('health');
-    await expect(page.getByLabel('Work email')).toBeVisible();
+    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
     const login = new URL(page.url());
     expect(login.pathname).toBe('/login');
     expect(login.searchParams.get('next')).toBe('/explore?type=goals&q=health#results');

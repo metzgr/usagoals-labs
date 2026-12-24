@@ -2,7 +2,7 @@ import 'server-only';
 
 const loopbackHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
 
-// The inbox shortcut and team label are fixtures for this local stack.
+// The demo account and team label are fixtures for this local stack.
 // Next may normalize request.url, so also check the browser and proxy hosts.
 export function localAdminEmail(request: Request) {
   if (process.env.SUPABASE_URL !== 'http://127.0.0.1:54321') return;
@@ -13,5 +13,5 @@ export function localAdminEmail(request: Request) {
   }
   const origin = process.env.GATEWAY_ORIGIN;
   if (origin && !loopbackHost.test(origin.match(/^https?:\/\/([^/]+)\/?$/i)?.[1] ?? '')) return;
-  return 'admin@example.gov';
+  return 'demo-admin@example.gov';
 }

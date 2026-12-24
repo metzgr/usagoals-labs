@@ -1,13 +1,14 @@
-// Local development only. Run from the workspace root with pnpm auth:start.
+// Local development only. Run pnpm auth:start or, for an already running stack,
+// node supabase/start.mjs --demo-only from the workspace root.
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { constants, mkdir, mkdtemp, open, readFile, rm } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { connect } from 'node:net';
 import { parseEnv, promisify } from 'node:util';
+import { configureDemo, localUrl, SetupError } from './local-demo.mjs';
 
 const run = promisify(execFile);
 const project = 'usagoals-labs';
-const localUrl = 'http://127.0.0.1:54321';
 const envFile = 'apps/gateway/.env.local';
 const skip =
   'realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor';
@@ -61,20 +62,7 @@ function localDocker(socketPath) {
   return server;
 }
 
-async function start() {
-  const current = await readFile(envFile, 'utf8').catch((error) => {
-    if (error.code === 'ENOENT') return '';
-    throw error;
-  });
-  const values = parseEnv(current);
-  if ((values.SUPABASE_URL || values.SUPABASE_PUBLISHABLE_KEY) && values.SUPABASE_URL !== localUrl)
-    throw new Error('Existing Auth settings are not local. Preserving ' + envFile);
-  const docker =
-    process.env.DOCKER_HOST ||
-    (
-      await run('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'])
-    ).stdout.trim();
-  if (!docker.startsWith('unix:///')) throw new Error('Start Docker locally using a Unix socket.');
+async function startDocker(docker) {
   const dir = await mkdtemp('/tmp/usagoals-auth-');
   const socket = dir + '/docker.sock';
   const server = localDocker(docker.slice('unix://'.length));
@@ -90,10 +78,28 @@ async function start() {
     server.close();
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+async function start() {
+  const args = process.argv.slice(2);
+  if (args.length && (args.length !== 1 || args[0] !== '--demo-only'))
+    throw new SetupError('Usage: node supabase/start.mjs [--demo-only]');
+  const current = await readFile(envFile, 'utf8').catch((error) => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+  const values = parseEnv(current);
+  if ((values.SUPABASE_URL || values.SUPABASE_PUBLISHABLE_KEY) && values.SUPABASE_URL !== localUrl)
+    throw new SetupError('Existing Auth settings are not local. Preserving ' + envFile);
+  const docker =
+    process.env.DOCKER_HOST ||
+    (
+      await run('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'])
+    ).stdout.trim();
+  if (!docker.startsWith('unix:///'))
+    throw new SetupError('Start Docker locally using a Unix socket.');
+  if (!args.length) await startDocker(docker);
   const status = await run('pnpm', ['exec', 'supabase', 'status', '-o', 'json']);
-  const { API_URL, PUBLISHABLE_KEY } = JSON.parse(status.stdout);
-  if (API_URL !== localUrl || !PUBLISHABLE_KEY)
-    throw new Error('Unexpected local Supabase settings.');
   for (const name of ['db', 'kong', 'inbucket']) {
     const { stdout } = await run('docker', ['port', 'supabase_' + name + '_' + project]);
     if (
@@ -103,25 +109,39 @@ async function start() {
         .split('\n')
         .every((row) => row.includes(' -> 127.0.0.1:'))
     )
-      throw new Error(
+      throw new SetupError(
         'Supabase ports are not loopback-only. Stop this project and restart with pnpm auth:start.',
       );
   }
-  await mkdir('apps/gateway', { recursive: true });
-  const keep = current.replace(/^(?:SUPABASE_URL|SUPABASE_PUBLISHABLE_KEY)=.*\n?/gm, '').trimEnd();
-  const next =
-    (keep ? keep + '\n' : '') +
-    'SUPABASE_URL=' +
-    API_URL +
-    '\nSUPABASE_PUBLISHABLE_KEY=' +
-    PUBLISHABLE_KEY +
-    '\n';
-  if (current !== next) await writeFile(envFile, next, { mode: 0o600 });
+  await configureDemo(JSON.parse(status.stdout), current, async (next) => {
+    await mkdir('apps/gateway', { recursive: true });
+    const file = await open(
+      envFile,
+      constants.O_RDWR | constants.O_CREAT | constants.O_NOFOLLOW,
+      0o600,
+    );
+    try {
+      if ((await file.stat()).nlink !== 1 || (await file.readFile('utf8')) !== current)
+        throw new SetupError('The gateway environment changed. Check its contents and retry.');
+      await file.chmod(0o600);
+      if (current !== next) {
+        const bytes = Buffer.from(next);
+        await file.write(bytes, 0, bytes.length, 0);
+        await file.truncate(bytes.length);
+      }
+    } finally {
+      await file.close();
+    }
+  });
   console.log('Auth is ready. Local test inbox: http://127.0.0.1:54324');
 }
 
 start().catch((error) => {
   // CLI output can contain local database credentials and service-role keys.
-  console.error(error.cmd ? 'Local service command failed: ' + error.cmd : error.message);
+  console.error(
+    error instanceof SetupError
+      ? error.message
+      : 'Local Auth setup failed. Check Docker and the local Supabase stack.',
+  );
   process.exitCode = 1;
 });

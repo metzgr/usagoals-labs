@@ -51,12 +51,20 @@ export async function logout(): Promise<void> {
   await api.post<void>("/auth/logout");
 }
 
-export async function requestSignInCode(email: string): Promise<void> {
-  await api.post("/auth/code", { email });
+export async function signInWithPassword(email: string, password: string, remember: boolean): Promise<void> {
+  await api.post("/auth/password", { email, password, remember });
 }
 
-export async function verifySignInCode(email: string, token: string): Promise<void> {
-  await api.post("/auth/verify", { email, token });
+export async function signInWithDummyAccount(): Promise<void> {
+  await api.post("/auth/demo", {});
+}
+
+export async function requestSignInCode(email: string, create: boolean): Promise<void> {
+  await api.post("/auth/code", { email, create });
+}
+
+export async function verifySignInCode(email: string, token: string, password: string): Promise<void> {
+  await api.post("/auth/verify", { email, token, password });
 }
 
 // ── Types ──────────────────────────────────────────────────────────

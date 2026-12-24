@@ -1,12 +1,19 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { requestSignInCode, verifySignInCode } from "@/api/client";
+import {
+  requestSignInCode,
+  signInWithDummyAccount,
+  signInWithPassword,
+  verifySignInCode,
+} from "@/api/client";
 import { loginDestination, loginPath } from "@/auth/navigation";
 import Login from "@/pages/Login";
 
 vi.mock("@/api/client", () => ({
   requestSignInCode: vi.fn(),
+  signInWithDummyAccount: vi.fn(),
+  signInWithPassword: vi.fn(),
   verifySignInCode: vi.fn(),
 }));
 
@@ -14,125 +21,171 @@ const next = "/extraction/1625?view=text#objective-1.1";
 const replace = vi.fn();
 let page: ReactTestRenderer;
 
-function renderLogin() {
+function renderLogin(local = false) {
   vi.stubGlobal("window", { location: { replace } });
+  if (local) {
+    vi.stubGlobal("document", {
+      querySelector: (selector: string) =>
+        selector === 'meta[name="labs-local-inbox"]' ? { content: "demo-admin@example.gov" } : null,
+    });
+  }
   act(() => {
     page = create(<Login next={next} />);
   });
 }
 
-function input() {
-  return page.root.findByType("input");
+function input(name: string) {
+  return page.root.findAllByType("input").find((node) => node.props.name === name)!;
 }
 
-async function submit(value: string) {
-  act(() => input().props.onChange({ target: { value } }));
+function fill(name: string, value: string) {
+  act(() => input(name).props.onChange({ target: { value } }));
+}
+
+async function submit() {
   await act(async () => {
-    await page.root.findByType("form").props.onSubmit({ preventDefault: vi.fn() });
+    page.root.findByType("form").props.onSubmit({ preventDefault: vi.fn() });
   });
+}
+
+function button(label: string) {
+  return page.root
+    .findAllByType("button")
+    .find((node) => node.children.includes(label) || node.props["aria-label"] === label);
 }
 
 async function click(label: string) {
-  const button = page.root.findAllByType("button").find((node) => node.children.includes(label));
-  expect(button).toBeDefined();
   await act(async () => {
-    await button!.props.onClick({ preventDefault: vi.fn() });
+    await button(label)!.props.onClick();
   });
 }
 
-describe("email sign-in", () => {
+function errorMessage() {
+  return page.root.findByProps({ role: "alert" }).children.join("");
+}
+
+describe("account access", () => {
   afterEach(() => {
     page.unmount();
     vi.unstubAllGlobals();
     vi.resetAllMocks();
   });
 
-  it("requires a .gov address and keeps leading zeros when verifying a code", async () => {
+  it("signs in with the exact password and an explicit persistence choice", async () => {
     renderLogin();
-    expect(page.root.findByProps({ id: "sign-in-instructions" }).children.join("")).toContain("work email");
-    expect(page.root.findAllByType("button")).toHaveLength(1);
-    expect(input().props.autoComplete).toBe("email");
-    await submit("alex@agency.gov.example");
+    expect(button("Use dummy account")).toBeUndefined();
+    expect(input("email").props.autoComplete).toBe("username");
+    expect(input("password").props.autoComplete).toBe("current-password");
+    expect(input("password").props.type).toBe("password");
+    const remember = page.root.findByProps({ type: "checkbox" });
+    expect(remember.props.checked).toBe(false);
+    act(() => remember.props.onChange({ target: { checked: true } }));
+    fill("email", "Alex@Agency.GOV ");
+    fill("password", " spaces count ");
+    await click("Show password");
+    expect(input("password").props.type).toBe("text");
+    await click("Hide password");
+    await submit();
+    expect(signInWithPassword).toHaveBeenCalledWith("alex@agency.gov", " spaces count ", true);
     expect(requestSignInCode).not.toHaveBeenCalled();
-    expect(page.root.findByProps({ role: "alert" }).children.join("")).toContain(".gov");
-
-    await submit("Alex@Agency.GOV ");
-    expect(requestSignInCode).toHaveBeenCalledWith("alex@agency.gov");
-    expect(page.root.findAllByType("a")).toHaveLength(0);
-    expect(input().props.autoComplete).toBe("one-time-code");
-    await submit("123abc");
-    await submit("01234");
-    await submit("01234567890");
-    expect(verifySignInCode).not.toHaveBeenCalled();
-    expect(replace).not.toHaveBeenCalled();
-
-    await submit(" 012345 ");
-    expect(verifySignInCode).toHaveBeenCalledWith("alex@agency.gov", "012345");
     expect(replace).toHaveBeenCalledWith(next);
   });
 
-  it("fills the local demo address without sending or verifying a code automatically", async () => {
-    vi.stubGlobal("document", {
-      querySelector: (selector: string) =>
-        selector === 'meta[name="labs-local-inbox"]' ? { content: "admin@example.gov" } : null,
-    });
-    renderLogin();
-    expect(page.root.findByProps({ id: "sign-in-instructions" }).children.join("")).toContain("local test inbox");
-    expect(page.root.findAllByType("a")).toHaveLength(0);
-    await click("Use demo administrator");
-    expect(input().props.value).toBe("admin@example.gov");
+  it("opens the local dummy session in one click without using anything in the form", async () => {
+    renderLogin(true);
+    fill("email", "incomplete");
+    fill("password", "do not submit");
+    await click("Use dummy account");
+    expect(signInWithDummyAccount).toHaveBeenCalledWith();
+    expect(signInWithPassword).not.toHaveBeenCalled();
     expect(requestSignInCode).not.toHaveBeenCalled();
-    expect(verifySignInCode).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith(next);
+  });
+
+  it("stays signed out if local demo authentication is unavailable", async () => {
+    renderLogin(true);
+    vi.mocked(signInWithDummyAccount).mockRejectedValueOnce(new Error("provider details"));
+    await click("Use dummy account");
+    expect(errorMessage()).toContain("dummy account");
     expect(replace).not.toHaveBeenCalled();
-    await submit(input().props.value);
-    expect(requestSignInCode).toHaveBeenCalledWith("admin@example.gov");
-    expect(input().props.autoComplete).toBe("one-time-code");
-    const inbox = page.root.findByType("a");
-    expect(inbox.children).toContain("Open test inbox");
-    expect(inbox.props).toMatchObject({
+    expect(button("Sign in")!.props.disabled).toBe(false);
+  });
+
+  it("rejects non-government addresses and handles bad logins without exposing provider details", async () => {
+    renderLogin();
+    fill("email", "alex@agency.gov.example");
+    fill("password", "sample password");
+    await submit();
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(errorMessage()).toContain(".gov");
+    fill("email", "alex@agency.gov");
+    vi.mocked(signInWithPassword).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { error: "private server detail" } },
+    });
+    await submit();
+    expect(errorMessage()).toContain("email or password");
+    expect(errorMessage()).not.toContain("private server detail");
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("verifies signup codes before setting the password and preserves leading zeroes", async () => {
+    renderLogin(true);
+    await click("Create an account");
+    fill("email", "alex@example.gov");
+    await submit();
+    expect(requestSignInCode).toHaveBeenCalledWith("alex@example.gov", true);
+    expect(input("password").props.autoComplete).toBe("new-password");
+    expect(input("token").props.autoComplete).toBe("one-time-code");
+    expect(page.root.findByType("a").props).toMatchObject({
       href: "http://127.0.0.1:54324",
       target: "_blank",
       rel: "noreferrer",
     });
+    fill("token", "123abc");
+    await submit();
+    expect(errorMessage()).toContain("digits");
+    fill("token", " 012345 ");
+    fill("password", "short");
+    await submit();
+    expect(errorMessage()).toContain("8 characters");
+    expect(verifySignInCode).not.toHaveBeenCalled();
+    fill("password", "sample password");
+    await submit();
+    expect(verifySignInCode).toHaveBeenCalledWith("alex@example.gov", "012345", "sample password");
+    expect(replace).toHaveBeenCalledWith(next);
   });
 
-  it("handles expired codes, resends, throttling and changing email", async () => {
+  it("requests recovery only for existing users, clears secrets and handles expired codes", async () => {
     renderLogin();
-    await submit("alex@agency.gov");
-    vi.mocked(verifySignInCode).mockRejectedValueOnce({
-      isAxiosError: true,
-      response: { status: 400, data: { error: "private server detail" } },
-    });
-    await submit("0123456789");
-    expect(verifySignInCode).toHaveBeenCalledWith("alex@agency.gov", "0123456789");
-    const message = page.root.findByProps({ role: "alert" }).children.join("");
-    expect(message).toContain("expired");
-    expect(message).not.toContain("private server detail");
-    expect(replace).not.toHaveBeenCalled();
-
+    fill("email", "alex@agency.gov");
+    fill("password", "old password");
+    await click("Forgot password?");
+    await submit();
+    expect(requestSignInCode).toHaveBeenCalledWith("alex@agency.gov", false);
+    expect(input("password").props.value).toBe("");
+    expect(page.root.findAllByType("a")).toHaveLength(0);
+    fill("token", "0123456789");
+    fill("password", "different password");
+    vi.mocked(verifySignInCode).mockRejectedValueOnce({ isAxiosError: true, response: { status: 400 } });
+    await submit();
+    expect(errorMessage()).toContain("expired");
     vi.mocked(requestSignInCode).mockRejectedValueOnce({
       isAxiosError: true,
       response: { status: 429 },
     });
     await click("Resend code");
-    expect(page.root.findByProps({ role: "alert" }).children.join("")).toContain("wait");
+    expect(errorMessage()).toContain("wait");
     await click("Resend code");
-    expect(requestSignInCode).toHaveBeenCalledTimes(3);
-    expect(input().props.value).toBe("");
     expect(page.root.findByProps({ role: "status" }).children.join("")).toContain("New code");
+    expect(input("token").props.value).toBe("");
+    expect(replace).not.toHaveBeenCalled();
     await click("Change email");
-    expect(input().props.value).toBe("alex@agency.gov");
-    await submit("alex@other.gov");
-    expect(requestSignInCode).toHaveBeenLastCalledWith("alex@other.gov");
-  });
-
-  it("keeps the email step available on a send error", async () => {
-    renderLogin();
-    vi.mocked(requestSignInCode).mockRejectedValueOnce({ response: { status: 503 } });
-    await submit("alex@agency.gov");
-    expect(page.root.findByProps({ role: "alert" }).children.join("")).toContain("unavailable");
-    expect(input().props.value).toBe("alex@agency.gov");
-    expect(page.root.findByType("button").props.disabled).toBe(false);
+    expect(input("email").props.value).toBe("alex@agency.gov");
+    fill("email", "alex@other.gov");
+    await submit();
+    expect(requestSignInCode).toHaveBeenLastCalledWith("alex@other.gov", false);
+    expect(input("password").props.value).toBe("");
   });
 });
 
@@ -146,9 +199,14 @@ describe("login destinations", () => {
   });
 
   it.each([
-    "//external.example", "https://external.example", "/\\external.example",
-    "/%2Fexternal.example", "/explore/..//external.example",
-    "/login?next=/login", "/api/auth/logout", "/explore/%2e%2e/api/auth/me",
+    "//external.example",
+    "https://external.example",
+    "/\\external.example",
+    "/%2Fexternal.example",
+    "/explore/..//external.example",
+    "/login?next=/login",
+    "/api/auth/logout",
+    "/explore/%2e%2e/api/auth/me",
   ])("rejects unsafe or non-page destinations (%s)", (target) => {
     expect(loginDestination({ search: "?next=" + encodeURIComponent(target), hash: "" })).toBe("/");
   });

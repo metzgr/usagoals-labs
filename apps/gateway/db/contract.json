@@ -23,11 +23,32 @@
       "source": "axios"
     },
     {
+      "client_path": "/auth/password",
+      "exposure": "internal",
+      "method": "POST",
+      "request_parameters": [
+        "email",
+        "password",
+        "remember"
+      ],
+      "server_path": "/api/auth/password",
+      "source": "axios"
+    },
+    {
+      "client_path": "/auth/demo",
+      "exposure": "internal",
+      "method": "POST",
+      "request_parameters": [],
+      "server_path": "/api/auth/demo",
+      "source": "axios"
+    },
+    {
       "client_path": "/auth/code",
       "exposure": "internal",
       "method": "POST",
       "request_parameters": [
-        "email"
+        "email",
+        "create"
       ],
       "server_path": "/api/auth/code",
       "source": "axios"
@@ -38,7 +59,8 @@
       "method": "POST",
       "request_parameters": [
         "email",
-        "token"
+        "token",
+        "password"
       ],
       "server_path": "/api/auth/verify",
       "source": "axios"

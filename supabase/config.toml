@@ -46,11 +46,11 @@ otp_length = 6
 otp_expiry = 600
 
 [auth.email.template.confirmation]
-subject = "Your USA Goals sign-in code"
+subject = "Your USA Goals verification code"
 content_path = "./supabase/templates/code.html"
 
 [auth.email.template.magic_link]
-subject = "Your USA Goals sign-in code"
+subject = "Your USA Goals verification code"
 content_path = "./supabase/templates/code.html"
 
 [auth.hook.before_user_created]

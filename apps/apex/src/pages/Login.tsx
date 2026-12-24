@@ -1,8 +1,13 @@
 import axios from "axios";
-import { ArrowUpRight, LogIn, Mail, UserRound } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowUpRight, Eye, EyeOff, Mail, UserRound } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
-import { requestSignInCode, verifySignInCode } from "@/api/client";
+import {
+  requestSignInCode,
+  signInWithDummyAccount,
+  signInWithPassword,
+  verifySignInCode,
+} from "@/api/client";
 import { userSafeRequestMessage } from "@/api/request-resilience";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,203 +15,378 @@ import { VisualPanel } from "@/components/ui/visual-panel";
 
 const USA_LOGO = new URL("../assets/usa-logo-compact.svg", import.meta.url).href;
 const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
-const EMAIL_ERROR = "Enter your work email address ending in .gov.";
-const CODE_ERROR = "Enter the 6 to 10 digits from your email.";
+const LINK =
+  "h-auto min-h-6 px-0 py-0 underline decoration-muted-foreground/60 hover:decoration-current";
+const FIELD = "h-11 border-taupe-400 bg-card pr-11 text-base";
 
-function signInError(error: unknown, verifying: boolean): string {
+type Mode = "login" | "register" | "reset";
+type Action = "login" | "demo" | "send" | "verify";
+
+const HEADINGS: Record<Mode, string> = {
+  login: "Sign in",
+  register: "Create an account",
+  reset: "Reset your password",
+};
+
+function signInError(error: unknown, action: Action): string {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined;
   if (status === 429) return "Please wait a minute before trying again.";
-  if (verifying && (status === 400 || status === 401)) {
+  if (action === "demo")
+    return "The dummy account is unavailable. Check that local authentication is running.";
+  if (status === 403) return "Use a valid .gov email address.";
+  if (action === "verify" && status === 422) {
+    return "Choose a different password and request a new code.";
+  }
+  if (action === "verify" && (status === 400 || status === 401)) {
     return "That code is incorrect or has expired. Try again or request a new code.";
   }
-  if (status === 403) return "Use a .gov email address and try again from the sign-in page.";
+  if (action === "login" && (status === 400 || status === 401)) {
+    return "The email or password is incorrect. Try again or reset your password.";
+  }
   return userSafeRequestMessage(
     error,
-    verifying
-      ? "We couldn't verify your code. Please try again."
-      : "We couldn't send your code. Check your email address and try again.",
+    action === "send"
+      ? "We couldn’t send a code. Please try again."
+      : "We couldn’t sign you in. Please try again.",
   );
 }
 
 export default function Login({ next }: { next: string }) {
-  const demoEmail = typeof document === "undefined"
-    ? undefined
-    : document.querySelector<HTMLMetaElement>('meta[name="labs-local-inbox"]')?.content;
+  const demoEmail =
+    typeof document === "undefined"
+      ? undefined
+      : document.querySelector<HTMLMetaElement>('meta[name="labs-local-inbox"]')?.content;
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [token, setToken] = useState("");
   const [sent, setSent] = useState(false);
-  const [pending, setPending] = useState<"send" | "verify" | null>(null);
+  const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const input = useRef<HTMLInputElement>(null);
 
-  async function submit(event: FormEvent, verify: boolean) {
-    event.preventDefault();
-    if (pending) return;
-    const address = email.trim().toLowerCase();
-    const code = token.trim();
-    setNotice("");
-    if (!/^[^@\s]+@[^@\s]+\.gov$/.test(address) || (verify && !/^\d{6,10}$/.test(code))) {
-      setError(verify ? CODE_ERROR : EMAIL_ERROR);
-      input.current?.focus();
-      return;
-    }
+  const login = mode === "login";
+  const register = mode === "register";
+  const address = email.trim().toLowerCase();
+  const primary = login
+    ? "Sign in"
+    : !sent
+      ? "Send code"
+      : register
+        ? "Create account"
+        : "Reset password";
 
+  function clearFeedback() {
     setError("");
-    setPending(verify ? "verify" : "send");
-    try {
-      if (verify) {
-        await verifySignInCode(address, code);
-        // Let AuthProvider recheck the new session cookie before rendering the destination.
-        window.location.replace(next);
+    setNotice("");
+  }
+
+  function switchMode(target: Mode) {
+    clearFeedback();
+    setMode(target);
+    setSent(false);
+    setShowPassword(false);
+    setPassword("");
+    setToken("");
+    setRemember(false);
+  }
+
+  async function authenticate(action: Action) {
+    if (pending) return;
+    clearFeedback();
+    if (action !== "demo") {
+      if (!/^[^@\s]+@[^@\s]+\.gov$/.test(address)) {
+        setError("Enter an email address ending in .gov.");
         return;
       }
-      await requestSignInCode(address);
-      setEmail(address);
-      setToken("");
-      if (sent) {
-        setNotice("New code sent. Use the most recent email.");
-        input.current?.focus();
+      if (address === demoEmail) {
+        setError(
+          "Choose Use dummy account on the sign-in screen to open the team administrator account.",
+        );
+        return;
       }
-      setSent(true);
-    } catch (error) {
-      setError(signInError(error, verify));
-      input.current?.select();
     }
-    setPending(null);
+    if (action === "verify") {
+      if (!/^\d{6,10}$/.test(token.trim())) {
+        setError("Enter the 6 to 10 digits from your email.");
+        return;
+      }
+      if ([...password].length < 8 || new TextEncoder().encode(password).length > 72) {
+        setError("Use at least 8 characters and no more than 72 bytes for your password.");
+        return;
+      }
+    }
+
+    setPending(action);
+    try {
+      if (action === "demo") {
+        await signInWithDummyAccount();
+      } else if (action === "login") {
+        await signInWithPassword(address, password, remember);
+      } else if (action === "verify") {
+        await verifySignInCode(address, token.trim(), password);
+      } else {
+        await requestSignInCode(address, register);
+        setEmail(address);
+        setToken("");
+        if (sent) setNotice("New code requested. Use the most recent email.");
+        setSent(true);
+        setPending(null);
+        return;
+      }
+      // Recheck the server session before rendering the original destination.
+      window.location.replace(next);
+    } catch (error) {
+      setError(signInError(error, action));
+      setPending(null);
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void authenticate(login ? "login" : sent ? "verify" : "send");
   }
 
   return (
-    <div className="grid min-h-[calc(100dvh-1.5rem)] grid-cols-1 grid-rows-[1fr_clamp(8rem,calc(60dvh-13rem),22rem)] md:grid-cols-2 md:grid-rows-1">
+    <div className="grid min-h-[calc(100dvh-1.5rem)] grid-cols-1 grid-rows-[1fr_clamp(6rem,calc(70dvh-26rem),22rem)] md:grid-cols-2 md:grid-rows-1">
       <section
         data-login-form-panel=""
         className="login-form-panel grid min-w-0 grid-cols-1 px-6 sm:px-10"
       >
         <img src={USA_LOGO} alt="USA" width={59} height={32} />
-        <form className="w-full max-w-sm place-self-center" onSubmit={(event) => submit(event, sent)}>
-          <p className="font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
+        <form
+          className="w-full max-w-sm place-self-center"
+          aria-describedby="sign-in-instructions"
+          onSubmit={submit}
+          onChange={clearFeedback}
+          method="post"
+        >
+          <p className="mb-6 font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em] [@media(max-height:700px)]:mb-3 [@media(max-height:32rem)]:sr-only">
             USA Goals
           </p>
-          <h1 className="mt-8 font-cond text-3xl font-semibold [@media(max-height:639px)]:mt-3">
-            {sent ? "Check your inbox" : "Sign in"}
-          </h1>
+          <h1 className="font-cond text-3xl font-semibold">{HEADINGS[mode]}</h1>
           <p
             id="sign-in-instructions"
-            className="mt-2 min-h-[44px] break-words text-[15px] leading-[22px] text-muted-foreground"
+            className="mt-1 break-words text-[15px] leading-5 text-muted-foreground"
           >
             {sent ? (
               <>
-                Enter the code we sent to
-                <strong className="block font-medium text-foreground">{email}</strong>
+                {register ? "Enter the code sent to " : "If an account exists, we sent a code to "}
+                <strong className="font-medium text-foreground">{address}</strong>.
               </>
-            ) : demoEmail ? (
-              "Use a fictional .gov address. We’ll send a code to the local test inbox."
+            ) : login ? (
+              demoEmail ? (
+                "Use a fictional .gov email and a test password."
+              ) : (
+                "Use your .gov work email and password."
+              )
             ) : (
-              "Use your .gov work email to receive a one-time sign-in code."
+              <>
+                {demoEmail ? "Enter a fictional .gov email." : "Enter your .gov work email."}{" "}
+                {register
+                  ? "We’ll send a code to verify your address."
+                  : "We’ll send a code to reset your password."}
+              </>
             )}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2 [@media(max-height:639px)]:mt-3">
-            <label className="text-sm font-medium leading-5" htmlFor="sign-in-input">
-              {sent ? "Verification code" : "Work email"}
-            </label>
-            {demoEmail && sent && (
-              <a
-                className="inline-flex items-center gap-1 text-sm font-medium leading-5 underline-offset-4 hover:underline"
-                href="http://127.0.0.1:54324"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open test inbox
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
-              </a>
+          <div className="mt-5 space-y-4 [@media(max-height:700px)]:mt-3 [@media(max-height:700px)]:space-y-3">
+            {!sent ? (
+              <div>
+                <label className="block text-sm font-medium" htmlFor="email">
+                  Email
+                </label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder={demoEmail ? "you@example.gov" : "you@agency.gov"}
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                    readOnly={!!pending}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className={FIELD}
+                  />
+                  <Mail
+                    className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <input type="hidden" name="email" autoComplete="username" value={address} />
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-sm font-medium" htmlFor="code">
+                    Verification code
+                  </label>
+                  {demoEmail && (
+                    <a
+                      className="inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"
+                      href="http://127.0.0.1:54324"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open test inbox <ArrowUpRight className="size-3.5" aria-hidden />
+                    </a>
+                  )}
+                </div>
+                <Input
+                  id="code"
+                  name="token"
+                  className="mt-1.5 h-11 border-taupe-400 bg-card text-base"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  readOnly={!!pending}
+                  value={token}
+                  onChange={(event) => setToken(event.target.value)}
+                />
+              </div>
+            )}
+
+            {(login || sent) && (
+              <div>
+                <label className="block text-sm font-medium" htmlFor="password">
+                  {login ? "Password" : "New password"}
+                </label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    className={FIELD}
+                    autoComplete={login ? "current-password" : "new-password"}
+                    placeholder={login ? "Enter your password" : "At least 8 characters"}
+                    required
+                    readOnly={!!pending}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="absolute right-0 top-0 size-11 p-0 text-muted-foreground"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="size-[18px]" aria-hidden />
+                    ) : (
+                      <Eye className="size-[18px]" aria-hidden />
+                    )}
+                  </Button>
+                </div>
+              </div>
             )}
           </div>
-          <Input
-            key={sent ? "token" : "email"}
-            ref={input}
-            id="sign-in-input"
-            className="mt-2 text-base"
-            placeholder={sent ? undefined : "you@agency.gov"}
-            name={sent ? "token" : "email"}
-            type={sent ? "text" : "email"}
-            inputMode={sent ? "numeric" : "email"}
-            autoComplete={sent ? "one-time-code" : "email"}
-            autoCapitalize="none"
-            spellCheck={false}
-            autoFocus
-            required
-            readOnly={!!pending}
-            value={sent ? token : email}
-            onChange={(event) => {
-              if (sent) setToken(event.target.value);
-              else setEmail(event.target.value);
-              setError("");
-              setNotice("");
-            }}
-            aria-invalid={!!error}
-            aria-describedby={error ? "sign-in-error" : "sign-in-instructions"}
-          />
-          {error && (
-            <div
-              id="sign-in-error"
-              className="mt-4 border border-destructive/40 bg-destructive/5 p-3 text-sm text-red-900"
-              role="alert"
-            >
-              {error}
+
+          {login && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
+              <label className="flex min-h-6 cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={remember}
+                  disabled={!!pending}
+                  onChange={(event) => setRemember(event.target.checked)}
+                />
+                Remember me
+              </label>
+              <Button
+                type="button"
+                variant="link"
+                className={LINK}
+                disabled={!!pending}
+                onClick={() => switchMode("reset")}
+              >
+                Forgot password?
+              </Button>
             </div>
           )}
-          {notice && <p className="mt-4 text-sm" role="status">{notice}</p>}
-
-          <Button type="submit" disabled={!!pending} className="mt-4 w-full gap-2">
-            {sent ? <LogIn className="size-4" aria-hidden /> : <Mail className="size-4" aria-hidden />}
-            {sent
-              ? pending === "verify" ? "Signing in…" : "Sign in"
-              : pending === "send" ? "Sending…" : "Send code"}
-          </Button>
-          {demoEmail && !sent && (
-            <Button
-              type="button"
-              variant="link"
-              className="mt-3 w-full gap-2 text-muted-foreground"
-              disabled={!!pending}
-              onClick={() => {
-                setEmail(demoEmail);
-                setError("");
-                input.current?.focus();
-              }}
-            >
-              <UserRound className="size-4" aria-hidden="true" />
-              Use demo administrator
-            </Button>
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-red-900">
+              {error}
+            </p>
           )}
+          {notice && (
+            <p role="status" className="mt-3 text-sm">
+              {notice}
+            </p>
+          )}
+
+          <div className="mt-5 grid gap-2.5 [@media(max-height:700px)]:mt-3 md:[@media(max-height:32rem)]:flex">
+            <Button type="submit" disabled={!!pending} className="h-11 w-full text-[15px]">
+              {pending === "login"
+                ? "Signing in…"
+                : pending === "verify"
+                  ? "Verifying…"
+                  : pending === "send" && !sent
+                    ? "Sending…"
+                    : primary}
+            </Button>
+            {login && demoEmail && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full gap-2 border-taupe-400 text-[15px]"
+                disabled={!!pending}
+                onClick={() => authenticate("demo")}
+              >
+                <UserRound className="size-4" aria-hidden />
+                {pending === "demo" ? "Opening account…" : "Use dummy account"}
+              </Button>
+            )}
+          </div>
           {sent && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <Button
                 type="button"
                 variant="link"
-                className="px-0"
+                className={LINK}
                 disabled={!!pending}
-                onClick={(event) => submit(event, false)}
+                onClick={() => switchMode(mode)}
               >
-                {pending === "send" ? "Sending…" : "Resend code"}
+                Change email
               </Button>
               <Button
                 type="button"
                 variant="link"
-                className="px-0"
+                className={LINK}
                 disabled={!!pending}
-                onClick={() => {
-                  setSent(false);
-                  setToken("");
-                  setNotice("");
-                  setError("");
-                }}
+                onClick={() => authenticate("send")}
               >
-                Change email
+                {pending === "send" ? "Sending…" : "Resend code"}
               </Button>
             </div>
           )}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted-foreground [@media(max-height:700px)]:mt-3">
+            {login && "New to USA Goals?"}
+            <Button
+              type="button"
+              variant="link"
+              className={LINK}
+              disabled={!!pending}
+              onClick={() => switchMode(login ? "register" : "login")}
+            >
+              {login ? (
+                "Create an account"
+              ) : (
+                <>
+                  <ArrowLeft className="mr-1.5 size-3.5" aria-hidden />
+                  Back to sign in
+                </>
+              )}
+            </Button>
+          </div>
         </form>
       </section>
       <div data-login-art="" className="flex min-h-0 p-4" aria-hidden="true">

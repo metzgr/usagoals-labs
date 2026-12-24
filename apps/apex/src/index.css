@@ -73,10 +73,16 @@
   }
 
   /* Stacked phones share their height with the illustration. */
-  @media (max-height: 35rem), (width < 48rem) and (max-height: 50rem) {
+  @media (max-height: 40rem), (width < 48rem) and (max-height: 52rem) {
     .login-form-panel {
       grid-template-rows: 3rem auto;
       padding-block: 0.5rem;
+    }
+  }
+
+  @media (max-height: 40rem) {
+    .login-form-panel :is(input:not([type=checkbox]), button.h-11, button.size-11) {
+      height: 2.5rem;
     }
   }
 }

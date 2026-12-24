@@ -44,6 +44,8 @@ import {
   getThemeDetail,
   getThemes,
   requestSignInCode,
+  signInWithDummyAccount,
+  signInWithPassword,
   searchCatalog,
   searchGroupExcerpts,
   verifySignInCode,
@@ -81,13 +83,20 @@ describe("typed response boundaries", () => {
     });
   });
 
-  it("posts email and verification digits in request bodies without requiring response data", async () => {
-    axiosMocks.post.mockResolvedValueOnce({ status: 202 }).mockResolvedValueOnce({ status: 204 });
-    await requestSignInCode("alex@agency.gov");
-    await verifySignInCode("alex@agency.gov", "001234");
+  it("keeps account credentials in POST bodies and sends no credentials for the local demo", async () => {
+    const email = "alex@agency.gov";
+    const password = " sample password ";
+    await signInWithPassword(email, password, true);
+    await signInWithDummyAccount();
+    await requestSignInCode(email, true);
+    await requestSignInCode(email, false);
+    await verifySignInCode(email, "001234", password);
     expect(axiosMocks.post.mock.calls).toEqual([
-      ["/auth/code", { email: "alex@agency.gov" }],
-      ["/auth/verify", { email: "alex@agency.gov", token: "001234" }],
+      ["/auth/password", { email, password, remember: true }],
+      ["/auth/demo", {}],
+      ["/auth/code", { email, create: true }],
+      ["/auth/code", { email, create: false }],
+      ["/auth/verify", { email, token: "001234", password }],
     ]);
   });
 
