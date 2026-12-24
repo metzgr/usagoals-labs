@@ -21,14 +21,24 @@ async function readCode(id: string) {
 }
 
 async function expectLoginLayout(page: Page) {
-  const logo = page.getByRole('img', { name: 'USA', exact: true });
+  const logo = page.getByRole('figure', { name: 'Current' }).getByRole('img', { name: 'USA' });
+  const condensed = page
+    .getByRole('figure', { name: 'Condensed' })
+    .getByRole('img', { name: 'USA' });
   await expect(logo).toHaveAttribute('src', '/usa-logo.svg');
+  await expect(condensed).toHaveAttribute('src', '/icons/usa-logo-condensed.svg');
   await logo.evaluate((img: HTMLImageElement) => img.decode());
+  await condensed.evaluate((img: HTMLImageElement) => img.decode());
   const mark = await logo.boundingBox();
+  const variant = await condensed.boundingBox();
   const fields = await page.locator('[data-login-form-panel] form').boundingBox();
-  if (!mark || !fields) throw new Error('Missing login logo or form');
+  if (!mark || !variant || !fields) throw new Error('Missing login logo or form');
   expect(mark.x).toBeLessThanOrEqual(fields.x);
   expect(mark.y + mark.height).toBeLessThan(fields.y);
+  expect(variant.x).toBeGreaterThan(mark.x + mark.width);
+  expect(variant.y).toBe(mark.y);
+  expect(variant.height).toBe(mark.height);
+  expect(variant.width).toBeLessThan(mark.width);
   const art = page.locator('[data-login-art]');
   const image = art.locator('img');
   await expect(image).toBeVisible();
