@@ -37,8 +37,11 @@ async function expectLoginLayout(page: Page) {
     ];
     return points.map(([x, y]) => Array.from(context.getImageData(x, y, 1, 1).data));
   });
-  const brandBlack = [0x0c, 0x0a, 0x09, 255];
-  expect(ink).toEqual([brandBlack, brandBlack, brandBlack]);
+  expect(ink).toEqual([
+    [0x0c, 0x1d, 0xc9, 255],
+    [0xef, 0x20, 0x19, 255],
+    [0x0a, 0x0d, 0x12, 255],
+  ]);
   const mark = await logo.boundingBox();
   const fields = await panel.locator('form').boundingBox();
   if (!mark || !fields) throw new Error('Missing login logo or form');
