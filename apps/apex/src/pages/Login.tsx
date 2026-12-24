@@ -273,15 +273,17 @@ export default function Login({ next }: { next: string }) {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="absolute right-0 top-0 size-11 p-0 text-muted-foreground"
+                    className="group absolute right-0 top-0 h-full w-11 p-0 text-muted-foreground hover:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    {showPassword ? (
-                      <EyeOff className="size-[18px]" aria-hidden />
-                    ) : (
-                      <Eye className="size-[18px]" aria-hidden />
-                    )}
+                    <span className="grid size-8 place-items-center rounded-sm transition-colors group-hover:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                      {showPassword ? (
+                        <EyeOff className="size-[18px]" aria-hidden />
+                      ) : (
+                        <Eye className="size-[18px]" aria-hidden />
+                      )}
+                    </span>
                   </Button>
                 </div>
               </div>
