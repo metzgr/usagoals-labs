@@ -5,28 +5,71 @@ const mailpit = 'http://127.0.0.1:54324/api/v1';
 
 // Query only this test's recipient. Use fetch outside Playwright so mailbox
 // contents aren't captured in test reports or assertion messages.
-async function readCode(address: string) {
+async function latestMessageId(address: string): Promise<string | undefined> {
   const search = new URL(mailpit + '/search');
   search.searchParams.set('query', 'to:' + address);
   const response = await fetch(search, { redirect: 'error' });
   if (!response.ok) throw new Error('Local Mailpit search failed');
   const inbox = await response.json();
-  const id = inbox.messages[0]?.ID;
-  if (!id) return;
+  return inbox.messages[0]?.ID;
+}
+
+async function readCode(id: string) {
   const mail = await fetch(mailpit + '/message/' + encodeURIComponent(id), { redirect: 'error' });
   const { HTML } = await mail.json();
   return HTML.match(/<strong>(\d{6,10})<\/strong>/)?.[1] as string | undefined;
 }
 
-async function signIn(page: Page) {
-  const address = 'labs-' + randomUUID() + '@example.gov';
+async function expectLoginLayout(page: Page) {
+  const art = page.locator('[data-login-art]');
+  const image = art.locator('img');
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute('alt', '');
+  await image.evaluate((img: HTMLImageElement) => img.decode());
+  const form = await page.locator('[data-login-form-panel]').boundingBox();
+  const illustration = await art.boundingBox();
+  if (!form || !illustration) throw new Error('Missing login panel');
+  const { width, overflow, split } = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    split: matchMedia('(min-width: 768px)').matches,
+  }));
+  expect(overflow).toBe(0);
+  const panelWidth = split ? width / 2 : width;
+  expect(Math.abs(form.width - panelWidth)).toBeLessThanOrEqual(1);
+  expect(Math.abs(illustration.width - panelWidth)).toBeLessThanOrEqual(1);
+  if (split) {
+    expect(Math.abs(illustration.x - form.x - form.width)).toBeLessThanOrEqual(1);
+    expect(illustration.y).toBe(form.y);
+    expect(illustration.height).toBe(form.height);
+  } else {
+    const [top, bottom] = [form, illustration].sort((a, b) => a.y - b.y);
+    expect(top.y + top.height).toBeLessThanOrEqual(bottom.y + 1);
+  }
+}
+
+async function signIn(page: Page, account: 'regular' | 'demo' = 'regular') {
+  const demo = account === 'demo';
+  const address = demo ? 'admin@example.gov' : 'labs-' + randomUUID() + '@example.gov';
   // Guard against a local gateway configured to use hosted Supabase Auth.
   await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
-  await readCode(address);
-  await page.getByLabel('Work email').fill(address);
+  await expectLoginLayout(page);
+  const previous = await latestMessageId(address);
+  const email = page.getByLabel('Work email');
+  if (demo) {
+    await page.getByRole('button', { name: 'Use demo administrator' }).click();
+    await expect(email).toHaveValue(address);
+  } else {
+    await email.fill(address);
+  }
   await page.getByRole('button', { name: 'Send code' }).click();
   const field = page.getByLabel('Verification code');
   await expect(field).toBeVisible();
+  await expectLoginLayout(page);
+  if (demo) {
+    expect((await page.request.get('/api/agencies')).status()).toBe(401);
+    await capture(page, 'verify-empty');
+  }
   await expect(page.getByRole('link', { name: 'Open test inbox' })).toHaveAttribute(
     'href',
     'http://127.0.0.1:54324',
@@ -34,7 +77,9 @@ async function signIn(page: Page) {
   let token: string | undefined;
   await expect
     .poll(async () => {
-      token = await readCode(address);
+      const id = await latestMessageId(address);
+      if (!id || id === previous) return false;
+      token = await readCode(id);
       return Boolean(token);
     })
     .toBe(true);
@@ -46,12 +91,14 @@ async function signIn(page: Page) {
       page.getByRole('button', { name: 'Sign in' }).click(),
     ]);
     expect(result.status()).toBe(200);
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    const name = demo ? 'Team administrator' : 'Sign out';
+    await expect(page.getByRole('button', { name })).toBeVisible();
   } catch {
     // Do not attach the code field in Playwright's failure context.
     await page.close();
     throw new Error('Local verification did not establish a session.');
   }
+  if (!demo) await expect(page.getByRole('button', { name: 'Team administrator' })).toHaveCount(0);
 }
 
 async function capture(page: Page, name: string) {
@@ -83,11 +130,37 @@ test('guests cannot read catalog data or request a code for a non-government add
   expect(denied.status()).toBe(403);
   await page.goto('/');
   await expect(page).toHaveURL('/login');
-  await expect(page.getByText(/reader@example\.gov/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use demo administrator' })).toBeVisible();
   await capture(page, 'sign-in-desktop');
   await page.getByLabel('Work email').fill('reader@example.com');
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByRole('alert')).toContainText('ending in .gov');
+});
+
+test('demo administrator verifies a code before opening team details and signing out', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await signIn(page, 'demo');
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
+  const account = page.getByRole('button', { name: 'Team administrator' });
+  const popover = page.getByRole('dialog', { name: 'Team account' });
+  await account.click();
+  await expect(popover).toContainText('General Services Administration');
+  await expect(popover).toContainText('Performance Management');
+  await capture(page, 'team-account');
+  await page.keyboard.press('Escape');
+  await expect(account).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
+  await account.click();
+  await expect(popover).toContainText('Performance Management');
+  await capture(page, 'team-account-mobile');
+  await popover.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/login');
+  expect((await page.request.get('/api/agencies')).status()).toBe(401);
 });
 
 test('sign in to Home, explore goals, open a plan and agency profile, then sign out', async ({
