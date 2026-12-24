@@ -79,13 +79,14 @@ export default function Login({ next }: { next: string }) {
     <div className="grid min-h-[calc(100dvh-1.5rem)] grid-cols-1 grid-rows-[1fr_clamp(8rem,calc(60dvh-13rem),22rem)] md:grid-cols-2 md:grid-rows-1">
       <section
         data-login-form-panel=""
-        className="flex min-w-0 items-center justify-center px-6 py-4 sm:px-10"
+        className="login-form-panel grid min-w-0 grid-cols-1 px-6 sm:px-10"
       >
-        <form className="w-full max-w-sm" onSubmit={(event) => submit(event, sent)}>
+        <img src="/usa-logo.svg" alt="USA" width={64} height={32} />
+        <form className="w-full max-w-sm place-self-center" onSubmit={(event) => submit(event, sent)}>
           <p className="font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
             USA Goals
           </p>
-          <h1 className="mt-8 font-cond text-3xl font-semibold">
+          <h1 className="mt-8 font-cond text-3xl font-semibold [@media(max-height:639px)]:mt-3">
             {sent ? "Check your inbox" : "Sign in"}
           </h1>
           <p
@@ -104,7 +105,7 @@ export default function Login({ next }: { next: string }) {
             )}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2 [@media(max-height:639px)]:mt-3">
             <label className="text-sm font-medium leading-5" htmlFor="sign-in-input">
               {sent ? "Verification code" : "Work email"}
             </label>

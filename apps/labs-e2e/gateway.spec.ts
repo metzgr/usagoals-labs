@@ -21,6 +21,14 @@ async function readCode(id: string) {
 }
 
 async function expectLoginLayout(page: Page) {
+  const logo = page.getByRole('img', { name: 'USA', exact: true });
+  await expect(logo).toHaveAttribute('src', '/usa-logo.svg');
+  await logo.evaluate((img: HTMLImageElement) => img.decode());
+  const mark = await logo.boundingBox();
+  const fields = await page.locator('[data-login-form-panel] form').boundingBox();
+  if (!mark || !fields) throw new Error('Missing login logo or form');
+  expect(mark.x).toBeLessThanOrEqual(fields.x);
+  expect(mark.y + mark.height).toBeLessThan(fields.y);
   const art = page.locator('[data-login-art]');
   const image = art.locator('img');
   await expect(image).toBeVisible();
