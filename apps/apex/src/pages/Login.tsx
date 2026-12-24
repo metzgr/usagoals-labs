@@ -23,7 +23,7 @@ type Mode = "login" | "register" | "reset";
 type Action = "login" | "demo" | "send" | "verify";
 
 const HEADINGS: Record<Mode, string> = {
-  login: "Sign in",
+  login: "Login",
   register: "Create an account",
   reset: "Reset your password",
 };
@@ -47,7 +47,7 @@ function signInError(error: unknown, action: Action): string {
     error,
     action === "send"
       ? "We couldn’t send a code. Please try again."
-      : "We couldn’t sign you in. Please try again.",
+      : "We couldn’t log you in. Please try again.",
   );
 }
 
@@ -72,7 +72,7 @@ export default function Login({ next }: { next: string }) {
   const showInstructions = !login || !demoEmail;
   const address = email.trim().toLowerCase();
   const primary = login
-    ? "Sign in"
+    ? HEADINGS.login
     : !sent
       ? "Send code"
       : register
@@ -104,7 +104,7 @@ export default function Login({ next }: { next: string }) {
       }
       if (address === demoEmail) {
         setError(
-          "Choose Use dummy account on the sign-in screen to open the team administrator account.",
+          "Choose “Use dummy account” on the login screen to open the team administrator account.",
         );
         return;
       }
@@ -325,7 +325,7 @@ export default function Login({ next }: { next: string }) {
           <div className="mt-5 grid gap-2.5 [@media(max-height:700px)]:mt-3 md:[@media(max-height:32rem)]:flex">
             <Button type="submit" disabled={!!pending} className="h-11 w-full text-[15px]">
               {pending === "login"
-                ? "Signing in…"
+                ? "Logging in…"
                 : pending === "verify"
                   ? "Verifying…"
                   : pending === "send" && !sent
@@ -381,7 +381,7 @@ export default function Login({ next }: { next: string }) {
               ) : (
                 <>
                   <ArrowLeft className="mr-1.5 size-3.5" aria-hidden />
-                  Back to sign in
+                  Back to login
                 </>
               )}
             </Button>

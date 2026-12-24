@@ -108,7 +108,7 @@ describe("account access", () => {
     await click("Use dummy account");
     expect(errorMessage()).toContain("dummy account");
     expect(replace).not.toHaveBeenCalled();
-    expect(button("Sign in")!.props.disabled).toBe(false);
+    expect(button("Login")!.props.disabled).toBe(false);
   });
 
   it("rejects non-government addresses and handles bad logins without exposing provider details", async () => {

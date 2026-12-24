@@ -72,7 +72,7 @@ export default function App() {
         <UsgBanner />
         <section className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 text-center">
           <h1 className="font-cond text-3xl font-semibold text-foreground">
-            Sign-in status is unavailable
+            Login status is unavailable
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
             Refresh the page or try again shortly.

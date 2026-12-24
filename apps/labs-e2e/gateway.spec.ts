@@ -88,7 +88,7 @@ async function submitCredentials(page: Page, code?: string) {
     }
     await page.getByLabel(code ? 'New password' : 'Password', { exact: true }).focus();
     await page.keyboard.insertText(password);
-    const name = code ? 'Create account' : 'Sign in';
+    const name = code ? 'Create account' : 'Login';
     const [result] = await Promise.all([
       page.waitForResponse(code ? '**/api/auth/verify' : '**/api/auth/password'),
       page.getByRole('button', { name, exact: true }).click(),
@@ -186,6 +186,8 @@ test('guests cannot read catalog data or request a code for a non-government add
   expect(denied.status()).toBe(403);
   await page.goto('/');
   await expect(page).toHaveURL('/login');
+  await expect(page.getByRole('heading', { name: 'Login', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use dummy account' })).toBeVisible();
   await capture(page, 'sign-in-desktop');
   await page.getByRole('button', { name: 'Create an account' }).click();
@@ -205,7 +207,7 @@ test('toggle password visibility and return from signup or recovery', async ({ p
   await page.getByRole('button', { name: 'Hide password' }).click();
   await expect(field).toHaveAttribute('type', 'password');
   await page.getByRole('button', { name: 'Create an account' }).click();
-  const back = page.getByRole('button', { name: 'Back to sign in' });
+  const back = page.getByRole('button', { name: 'Back to login' });
   await back.click();
   // Exercise the recovery UI without sending mail or changing the reader's password.
   await page.route('**/api/auth/code', (route) => route.fulfill({ json: { ok: true } }));
