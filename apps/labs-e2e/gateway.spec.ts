@@ -21,33 +21,25 @@ async function readCode(id: string) {
 }
 
 async function expectLoginLayout(page: Page) {
-  const fields = await page.locator('[data-login-form-panel] form').boundingBox();
-  if (!fields) throw new Error('Missing login form');
-  async function checkMark(name: string, src: string, width: number) {
-    const figure = page.getByRole('figure', { name, exact: true });
-    const logo = figure.getByRole('img', { name: 'USA' });
-    await expect(logo).toHaveAttribute('src', src);
-    await logo.evaluate((img: HTMLImageElement) => img.decode());
-    const mark = await logo.boundingBox();
-    if (!mark) throw new Error(`Missing ${name} logo`);
-    expect(mark).toMatchObject({ width, height: 32 });
-    return mark;
-  }
-  const current = await checkMark('Current', '/usa-logo.svg', 64);
-  const compact = await checkMark('Compact', '/icons/usa-logo-compact.svg', 59);
-  const condensed = await checkMark('Condensed', '/icons/usa-logo-condensed.svg', 54);
-  expect(current.x).toBeLessThanOrEqual(fields.x);
-  expect(current.y + current.height).toBeLessThan(fields.y);
-  expect(compact.x).toBeGreaterThan(current.x + current.width);
-  expect(condensed.x).toBeGreaterThan(compact.x + compact.width);
-  expect(compact.y).toBe(current.y);
-  expect(condensed.y).toBe(current.y);
+  const panel = page.locator('[data-login-form-panel]');
+  const logo = panel.locator('img');
+  await expect(logo).toHaveCount(1);
+  await expect(logo).toHaveAttribute('alt', 'USA');
+  await expect(logo).toHaveAttribute('src', '/icons/usa-logo-compact.svg');
+  await expect(panel.locator('figcaption')).toHaveCount(0);
+  await logo.evaluate((img: HTMLImageElement) => img.decode());
+  const mark = await logo.boundingBox();
+  const fields = await panel.locator('form').boundingBox();
+  if (!mark || !fields) throw new Error('Missing login logo or form');
+  expect(mark).toMatchObject({ width: 59, height: 32 });
+  expect(mark.x).toBeLessThanOrEqual(fields.x);
+  expect(mark.y + mark.height).toBeLessThan(fields.y);
   const art = page.locator('[data-login-art]');
   const image = art.locator('img');
   await expect(image).toBeVisible();
   await expect(image).toHaveAttribute('alt', '');
   await image.evaluate((img: HTMLImageElement) => img.decode());
-  const form = await page.locator('[data-login-form-panel]').boundingBox();
+  const form = await panel.boundingBox();
   const illustration = await art.boundingBox();
   if (!form || !illustration) throw new Error('Missing login panel');
   const { width, overflow, split } = await page.evaluate(() => ({
