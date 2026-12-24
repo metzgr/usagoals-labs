@@ -21,24 +21,27 @@ async function readCode(id: string) {
 }
 
 async function expectLoginLayout(page: Page) {
-  const logo = page.getByRole('figure', { name: 'Current' }).getByRole('img', { name: 'USA' });
-  const condensed = page
-    .getByRole('figure', { name: 'Condensed' })
-    .getByRole('img', { name: 'USA' });
-  await expect(logo).toHaveAttribute('src', '/usa-logo.svg');
-  await expect(condensed).toHaveAttribute('src', '/icons/usa-logo-condensed.svg');
-  await logo.evaluate((img: HTMLImageElement) => img.decode());
-  await condensed.evaluate((img: HTMLImageElement) => img.decode());
-  const mark = await logo.boundingBox();
-  const variant = await condensed.boundingBox();
   const fields = await page.locator('[data-login-form-panel] form').boundingBox();
-  if (!mark || !variant || !fields) throw new Error('Missing login logo or form');
-  expect(mark.x).toBeLessThanOrEqual(fields.x);
-  expect(mark.y + mark.height).toBeLessThan(fields.y);
-  expect(variant.x).toBeGreaterThan(mark.x + mark.width);
-  expect(variant.y).toBe(mark.y);
-  expect(variant.height).toBe(mark.height);
-  expect(variant.width).toBeLessThan(mark.width);
+  if (!fields) throw new Error('Missing login form');
+  async function checkMark(name: string, src: string, width: number) {
+    const figure = page.getByRole('figure', { name, exact: true });
+    const logo = figure.getByRole('img', { name: 'USA' });
+    await expect(logo).toHaveAttribute('src', src);
+    await logo.evaluate((img: HTMLImageElement) => img.decode());
+    const mark = await logo.boundingBox();
+    if (!mark) throw new Error(`Missing ${name} logo`);
+    expect(mark).toMatchObject({ width, height: 32 });
+    return mark;
+  }
+  const current = await checkMark('Current', '/usa-logo.svg', 64);
+  const compact = await checkMark('Compact', '/icons/usa-logo-compact.svg', 59);
+  const condensed = await checkMark('Condensed', '/icons/usa-logo-condensed.svg', 54);
+  expect(current.x).toBeLessThanOrEqual(fields.x);
+  expect(current.y + current.height).toBeLessThan(fields.y);
+  expect(compact.x).toBeGreaterThan(current.x + current.width);
+  expect(condensed.x).toBeGreaterThan(compact.x + compact.width);
+  expect(compact.y).toBe(current.y);
+  expect(condensed.y).toBe(current.y);
   const art = page.locator('[data-login-art]');
   const image = art.locator('img');
   await expect(image).toBeVisible();

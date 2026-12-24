@@ -81,10 +81,15 @@ export default function Login({ next }: { next: string }) {
         data-login-form-panel=""
         className="login-form-panel grid min-w-0 grid-cols-1 px-6 sm:px-10"
       >
-        <div className="flex items-center gap-5 self-start font-cond text-xs font-semibold uppercase leading-3 tracking-wide text-muted-foreground">
+        <div className="flex items-center gap-2 self-start font-cond text-xs font-semibold uppercase leading-3 tracking-wide text-muted-foreground min-[360px]:gap-4 sm:gap-5">
           <figure className="grid justify-items-center">
             <img src="/usa-logo.svg" alt="USA" width={64} height={32} />
             <figcaption>Current</figcaption>
+          </figure>
+          <span className="h-9 border-l" aria-hidden="true" />
+          <figure className="grid justify-items-center">
+            <img src="/icons/usa-logo-compact.svg" alt="USA" width={59} height={32} />
+            <figcaption>Compact</figcaption>
           </figure>
           <span className="h-9 border-l" aria-hidden="true" />
           <figure className="grid justify-items-center">
