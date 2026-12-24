@@ -69,6 +69,7 @@ export default function Login({ next }: { next: string }) {
 
   const login = mode === "login";
   const register = mode === "register";
+  const showInstructions = !login || !demoEmail;
   const address = email.trim().toLowerCase();
   const primary = login
     ? "Sign in"
@@ -158,7 +159,7 @@ export default function Login({ next }: { next: string }) {
         <img src={USA_LOGO} alt="USA" width={59} height={32} />
         <form
           className="w-full max-w-sm place-self-center"
-          aria-describedby="sign-in-instructions"
+          aria-describedby={showInstructions ? "sign-in-instructions" : undefined}
           onSubmit={submit}
           onChange={clearFeedback}
           method="post"
@@ -167,30 +168,28 @@ export default function Login({ next }: { next: string }) {
             USA Goals
           </p>
           <h1 className="font-cond text-3xl font-semibold">{HEADINGS[mode]}</h1>
-          <p
-            id="sign-in-instructions"
-            className="mt-1 break-words text-[15px] leading-5 text-muted-foreground"
-          >
-            {sent ? (
-              <>
-                {register ? "Enter the code sent to " : "If an account exists, we sent a code to "}
-                <strong className="font-medium text-foreground">{address}</strong>.
-              </>
-            ) : login ? (
-              demoEmail ? (
-                "Use a fictional .gov email and a test password."
-              ) : (
+          {showInstructions && (
+            <p
+              id="sign-in-instructions"
+              className="mt-1 break-words text-[15px] leading-5 text-muted-foreground"
+            >
+              {sent ? (
+                <>
+                  {register ? "Enter the code sent to " : "If an account exists, we sent a code to "}
+                  <strong className="font-medium text-foreground">{address}</strong>.
+                </>
+              ) : login ? (
                 "Use your .gov work email and password."
-              )
-            ) : (
-              <>
-                {demoEmail ? "Enter a fictional .gov email." : "Enter your .gov work email."}{" "}
-                {register
-                  ? "We’ll send a code to verify your address."
-                  : "We’ll send a code to reset your password."}
-              </>
-            )}
-          </p>
+              ) : (
+                <>
+                  {demoEmail ? "Enter a fictional .gov email." : "Enter your .gov work email."}{" "}
+                  {register
+                    ? "We’ll send a code to verify your address."
+                    : "We’ll send a code to reset your password."}
+                </>
+              )}
+            </p>
+          )}
 
           <div className="mt-5 space-y-4 [@media(max-height:700px)]:mt-3 [@media(max-height:700px)]:space-y-3">
             {!sent ? (
