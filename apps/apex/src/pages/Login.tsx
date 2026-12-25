@@ -295,7 +295,7 @@ export default function Login({ next }: { next: string }) {
               <label className="flex min-h-6 cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
-                  className="size-4 accent-primary"
+                  className="size-4 cursor-pointer appearance-none rounded-[3px] border border-taupe-400 bg-card accent-primary checked:appearance-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:appearance-auto"
                   checked={remember}
                   disabled={!!pending}
                   onChange={(event) => setRemember(event.target.checked)}
