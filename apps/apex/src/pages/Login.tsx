@@ -157,7 +157,7 @@ export default function Login({ next }: { next: string }) {
         data-login-form-panel=""
         className="login-form-panel grid min-w-0 grid-cols-1 px-6 sm:px-10"
       >
-        <img src={USA_LOGO} alt="USA" width={60} height={32} />
+        <img src={USA_LOGO} alt="USA" width={59} height={32} />
         <form
           className="w-full max-w-sm place-self-center"
           aria-describedby={showInstructions ? "sign-in-instructions" : undefined}

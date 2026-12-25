@@ -45,7 +45,7 @@ async function expectLoginLayout(page: Page) {
   const mark = await logo.boundingBox();
   const fields = await panel.locator('form').boundingBox();
   if (!mark || !fields) throw new Error('Missing login logo or form');
-  expect(mark).toMatchObject({ width: 60, height: 32 });
+  expect(mark).toMatchObject({ width: 59, height: 32 });
   expect(mark.x).toBeLessThanOrEqual(fields.x);
   expect(mark.y + mark.height).toBeLessThan(fields.y);
   const art = page.locator('[data-login-art]');
