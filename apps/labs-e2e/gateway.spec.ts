@@ -22,9 +22,12 @@ async function readCode(id: string) {
 
 async function expectLoginLayout(page: Page) {
   const panel = page.locator('[data-login-form-panel]');
-  const logo = panel.locator('img');
-  await expect(logo).toHaveCount(1);
+  const logo = panel.locator(':scope > img');
+  const wordmark = panel.locator('form img');
+  await expect(panel.locator('img')).toHaveCount(2);
   await expect(logo).toHaveAttribute('alt', 'USA');
+  await expect(wordmark).toHaveAttribute('alt', '');
+  await expect(wordmark).toHaveAttribute('src', (await logo.getAttribute('src'))!);
   await expect(panel.locator('figcaption')).toHaveCount(0);
   const ink = await logo.evaluate(async (img: HTMLImageElement) => {
     await img.decode();
@@ -48,6 +51,13 @@ async function expectLoginLayout(page: Page) {
   expect(mark).toMatchObject({ width: 59, height: 32 });
   expect(mark.x).toBeLessThanOrEqual(fields.x);
   expect(mark.y + mark.height).toBeLessThan(fields.y);
+  const large = await wordmark.boundingBox();
+  const title = await panel.getByText('USA Goals', { exact: true }).boundingBox();
+  if (!large || !title) throw new Error('Missing USA Goals lockup');
+  expect(large.height).toBeGreaterThan(mark.height);
+  expect(large.x + large.width).toBeLessThan(title.x);
+  expect(title.x + title.width).toBeLessThanOrEqual(fields.x + fields.width);
+  expect(Math.abs(large.y + large.height / 2 - (title.y + title.height / 2))).toBeLessThan(1);
   const art = page.locator('[data-login-art]');
   const image = art.locator('img');
   await expect(image).toBeVisible();

@@ -85,6 +85,13 @@
       height: 2.5rem;
     }
   }
+
+  @media (max-height: 32rem) {
+    .login-form-panel {
+      grid-template-rows: 2.5rem auto;
+      padding-block: 0.25rem;
+    }
+  }
 }
 
 @layer utilities {

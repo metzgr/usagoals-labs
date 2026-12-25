@@ -165,10 +165,15 @@ export default function Login({ next }: { next: string }) {
           onChange={clearFeedback}
           method="post"
         >
-          <p className="mb-6 font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em] [@media(max-height:700px)]:mb-3 [@media(max-height:32rem)]:sr-only">
-            USA Goals
+          <p className="mb-6 flex h-[0.82em] items-center gap-[0.2em] text-[min(18vw,4rem)] md:text-[clamp(4rem,6vw,5.25rem)] [@media(max-height:700px)]:mb-3 [@media(max-height:32rem)]:text-[2.75rem]">
+            <img src={USA_LOGO} alt="" width={59} height={32} className="h-[1em] w-auto shrink-0" />
+            <span className="whitespace-nowrap font-manuka font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
+              USA Goals
+            </span>
           </p>
-          <h1 className="font-cond text-3xl font-semibold">{HEADINGS[mode]}</h1>
+          <h1 className="font-cond text-3xl font-semibold [@media(max-height:32rem)]:text-2xl/7">
+            {HEADINGS[mode]}
+          </h1>
           {showInstructions && (
             <p
               id="sign-in-instructions"
