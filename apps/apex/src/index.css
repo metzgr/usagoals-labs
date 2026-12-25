@@ -66,31 +66,57 @@
 }
 
 @layer components {
-  /* Balance the logo row to keep the form centered when space allows. */
   .login-form-panel {
-    grid-template-rows: minmax(3rem, 1fr) auto 1fr;
-    padding-block: 1rem;
+    /* Grow from the compact layout at 480px tall to full size at 560px. */
+    --login-extra: clamp(0rem, 5dvh - 1.5rem, 0.25rem);
+    padding-block: calc(0.25rem + var(--login-extra));
   }
 
-  /* Stacked phones share their height with the illustration. */
-  @media (max-height: 40rem), (width < 48rem) and (max-height: 52rem) {
-    .login-form-panel {
-      grid-template-rows: 3rem auto;
-      padding-block: 0.5rem;
+  /* Keep the centered form clear of the corner mark on short screens. */
+  .login-form-panel::before {
+    min-height: calc(2.75rem + var(--login-extra));
+  }
+
+  .login-logo {
+    width: clamp(2.5rem, 10dvh - 0.5rem, 3rem);
+    /* Crop the SVG's transparent vertical padding to align the visible letters. */
+    aspect-ratio: 61.5 / 24.164;
+    mask: url("./assets/usa-logo-semi-compact.svg") center / cover no-repeat;
+  }
+
+  .login-wordmark {
+    font-size: min(38cqi, clamp(4rem, 30dvh - 5rem, 9rem));
+    margin-bottom: calc(0.25rem + 2 * var(--login-extra));
+  }
+
+  /* Share one row on landscape phones so the account link stays in view. */
+  @media (min-width: 48rem) and (max-height: 27rem) {
+    .login-form-panel::before {
+      min-height: 0;
+    }
+
+    .login-wordmark {
+      font-size: 3.375rem;
+    }
+
+    .login-form-panel header:not(.text-center) .login-wordmark {
+      padding-left: 3.5rem;
+      text-align: right;
     }
   }
 
-  @media (max-height: 40rem) {
-    .login-form-panel :is(input:not([type=checkbox]), button.h-11) {
-      height: 2.5rem;
-    }
+  .login-title {
+    font-size: calc(1.5rem + 1.5 * var(--login-extra));
+    line-height: calc(1.75rem + 2 * var(--login-extra));
   }
 
-  @media (max-height: 32rem) {
-    .login-form-panel {
-      grid-template-rows: 2.5rem auto;
-      padding-block: 0.25rem;
-    }
+  /* Keep the gaps before the fields, submit button and account link in sync. */
+  .login-section {
+    margin-top: clamp(0.75rem, 5dvh - 0.75rem, 1.25rem);
+  }
+
+  .login-form-panel :is(input:not([type=checkbox]), button[type=submit]) {
+    height: calc(2.5rem + var(--login-extra));
   }
 }
 
@@ -157,6 +183,11 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     overflow-y: scroll;
+  }
+
+  /* Let the login banner and map reach the window edge when the page fits. */
+  body:has(.login-form-panel) {
+    overflow-y: auto;
   }
 
   .api-code-scrollbar {

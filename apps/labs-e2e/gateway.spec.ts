@@ -21,63 +21,61 @@ async function readCode(id: string) {
 }
 
 async function expectLoginLayout(page: Page) {
+  // Headless Chrome hides scrollbar tracks even when the page forces one.
+  await expect(page.locator('body')).toHaveCSS('overflow-y', 'auto');
   const panel = page.locator('[data-login-form-panel]');
-  const logo = panel.getByRole('img', { name: 'USA', exact: true });
-  const wordmark = panel.locator('form img');
-  await expect(logo).toHaveCSS('background-color', 'rgb(12, 10, 9)');
-  await expect(logo).toHaveCSS('mask-image', /usa-logo\.svg/);
-  await expect(wordmark).toHaveAttribute('alt', '');
-  await expect(wordmark).toHaveAttribute('src', '/usa-logo.svg');
+  const cornerLogo = panel.getByRole('img', { name: 'USA', exact: true });
+  await expect(panel.getByRole('img')).toHaveCount(1);
+  await expect(cornerLogo).toHaveCSS('background-color', 'rgb(12, 10, 9)');
+  await expect(cornerLogo).not.toHaveCSS('mask-image', 'none');
+  const wordmark = panel.locator('form').getByText('USA Goals', { exact: true });
+  await expect(wordmark).toHaveCSS('text-transform', 'uppercase');
+  await expect(wordmark).toHaveCSS('font-family', /^Manuka,/);
+  await expect(wordmark).toHaveCSS('font-weight', '700');
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('700 144px Manuka'))).toBe(true);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/usa-logo.svg');
   await expect(panel.locator('figcaption')).toHaveCount(0);
-  const ink = await wordmark.evaluate(async (img: HTMLImageElement) => {
-    await img.decode();
-    const context = document.createElement('canvas').getContext('2d')!;
-    context.drawImage(img, 0, 0);
-    const points = [
-      [2, 10], // U stem
-      [31, 15], // S spine
-      [51, 20], // A crossbar
-    ];
-    return points.map(([x, y]) => Array.from(context.getImageData(x, y, 1, 1).data));
-  });
-  expect(ink).toEqual([
-    [0x0c, 0x1d, 0xc9, 255],
-    [0xef, 0x20, 0x19, 255],
-    [0x0a, 0x0d, 0x12, 255],
-  ]);
-  const mark = await logo.boundingBox();
   const fields = await panel.locator('form').boundingBox();
-  if (!mark || !fields) throw new Error('Missing login logo or form');
-  expect(mark).toMatchObject({ width: 48, height: 18 });
-  expect(mark.x).toBeLessThanOrEqual(fields.x);
-  expect(mark.y + mark.height).toBeLessThan(fields.y);
-  const large = await wordmark.boundingBox();
-  if (!large) throw new Error('Missing large USA logo');
-  expect(large.height).toBeGreaterThan(mark.height);
-  expect(large.width / large.height).toBeCloseTo(2);
-  expect(large.x).toBe(fields.x);
-  await expect(panel.getByText('USA Goals', { exact: true })).toHaveCount(0);
+  const logo = await cornerLogo.boundingBox();
+  const title = await wordmark.boundingBox();
+  if (!logo || !fields || !title) {
+    throw new Error('Missing login branding or form');
+  }
+  expect(logo.width / logo.height).toBeCloseTo(61.5 / 24.164);
+  expect(logo.width).toBeLessThanOrEqual(48);
+  expect(logo.x).toBe(24);
+  expect(logo.y + logo.height).toBeLessThan(fields.y);
+  expect(title.x).toBe(fields.x);
+  expect(title.y).toBe(fields.y);
   for (const field of await panel.locator('input:visible:not([type="checkbox"])').all()) {
     await expect(field).toHaveCSS('font-size', '14px');
   }
   const art = page.locator('[data-login-art]');
+  await expect(art).toHaveCSS('border-radius', '0px');
   const image = art.locator('img');
   await expect(image).toBeVisible();
   await expect(image).toHaveAttribute('alt', '');
   await image.evaluate((img: HTMLImageElement) => img.decode());
   const form = await panel.boundingBox();
   const illustration = await art.boundingBox();
-  const card = await art.locator('section').boundingBox();
-  if (!form || !illustration || !card) throw new Error('Missing login panel');
-  expect(mark.x - form.x).toBe(illustration.x + illustration.width - card.x - card.width);
-  expect(mark.y - form.y).toBe(card.y - illustration.y);
-  const { width, overflow, split } = await page.evaluate(() => ({
+  const banner = await page.getByLabel('Prototype notice').boundingBox();
+  if (!form || !illustration || !banner) throw new Error('Missing login panel or banner');
+  const { width, height, overflow, split, viewport } = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
+    height: document.documentElement.scrollHeight,
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     split: matchMedia('(min-width: 768px)').matches,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
   }));
   expect(overflow).toBe(0);
+  if (height <= viewport.height) expect(width).toBe(viewport.width);
+  expect(banner.x + banner.width).toBe(width);
+  expect(form.x).toBe(0);
+  expect(form.y).toBe(banner.y + banner.height);
+  expect(logo.y - form.y).toBe(logo.x);
+  expect(illustration.x + illustration.width).toBe(width);
+  expect(Math.abs(illustration.y + illustration.height - height)).toBeLessThanOrEqual(1);
   const panelWidth = split ? width / 2 : width;
   expect(Math.abs(form.width - panelWidth)).toBeLessThanOrEqual(1);
   expect(Math.abs(illustration.width - panelWidth)).toBeLessThanOrEqual(1);
@@ -86,8 +84,7 @@ async function expectLoginLayout(page: Page) {
     expect(illustration.y).toBe(form.y);
     expect(illustration.height).toBe(form.height);
   } else {
-    const [top, bottom] = [form, illustration].sort((a, b) => a.y - b.y);
-    expect(top.y + top.height).toBeLessThanOrEqual(bottom.y + 1);
+    expect(illustration.y).toBe(form.y + form.height);
   }
 }
 
@@ -104,7 +101,7 @@ async function submitCredentials(page: Page, code?: string) {
     }
     await page.getByLabel(code ? 'New password' : 'Password', { exact: true }).focus();
     await page.keyboard.insertText(password);
-    const name = code ? 'Create account' : 'Login';
+    const name = code ? 'Create account' : 'Log in';
     const [result] = await Promise.all([
       page.waitForResponse(code ? '**/api/auth/verify' : '**/api/auth/password'),
       page.getByRole('button', { name, exact: true }).click(),
@@ -150,6 +147,9 @@ async function createReader(page: Page) {
 }
 
 async function signIn(page: Page, remember = false) {
+  const login = new URL(page.url());
+  login.searchParams.set('reader', '1');
+  await page.goto(login.href);
   // Guard against a local gateway configured to use hosted Supabase Auth.
   await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
   await expectLoginLayout(page);
@@ -202,14 +202,133 @@ test('guests cannot read catalog data or request a code for a non-government add
   expect(denied.status()).toBe(403);
   await page.goto('/');
   await expect(page).toHaveURL('/login');
-  await expect(page.getByRole('heading', { name: 'Login', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Use dummy account' })).toBeVisible();
+  const labs = page.getByRole('heading', { name: 'Labs', exact: true });
+  await expect(labs).toBeVisible();
+  const eagle = labs.locator('img');
+  await expect(eagle).toHaveAttribute('src', '/artwork/wildlife_eagle_small_i01.png');
+  await expect(eagle).toHaveAttribute('alt', '');
+  await eagle.evaluate((img: HTMLImageElement) => img.decode());
+  await expect(page.locator('.login-wordmark')).toHaveCSS('text-align', 'center');
+  const offset = await labs.evaluate((heading) => {
+    const range = document.createRange();
+    range.selectNodeContents(heading.lastChild!);
+    const text = range.getBoundingClientRect();
+    const header = heading.parentElement!.getBoundingClientRect();
+    return text.left + text.width / 2 - (header.left + header.width / 2);
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
+  await expect(page.locator('label[for="email"]')).not.toHaveCSS('text-align', 'center');
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use dummy account' })).toHaveCount(0);
+  await expectLoginLayout(page);
+  await expect(page.getByRole('img', { name: 'USA', exact: true })).toHaveCSS('width', '48px');
+  await expect(page.getByText('USA Goals', { exact: true })).toHaveCSS('font-size', '144px');
   await capture(page, 'sign-in-desktop');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectLoginLayout(page);
   await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email', { exact: true }).fill('reader@example.com');
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByRole('alert')).toContainText('.gov');
+});
+
+test('the log in form stays centered and fits short screens without jumping', async ({ page }) => {
+  await page.goto('/login');
+  const panel = page.locator('[data-login-form-panel]');
+  const form = panel.locator('form');
+  await expect(form).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await expectLoginLayout(page);
+  for (const [width, breakpoint] of [
+    [1366, 700],
+    [320, 512],
+    [320, 480],
+  ]) {
+    const heights: number[] = [];
+    for (const height of [breakpoint, breakpoint + 1]) {
+      await page.setViewportSize({ width, height });
+      const bounds = await panel.boundingBox();
+      const fields = await form.boundingBox();
+      const logo = await panel.getByRole('img', { name: 'USA', exact: true }).boundingBox();
+      if (!bounds || !fields || !logo) throw new Error('Missing log in form or logo');
+      const top = fields.y - bounds.y;
+      const bottom = bounds.y + bounds.height - fields.y - fields.height;
+      expect(logo.x).toBe(24);
+      expect(logo.y - bounds.y).toBe(logo.x);
+      const logoBottom = logo.y + logo.height;
+      expect(fields.y - logoBottom).toBeGreaterThanOrEqual(8);
+      if (bounds.y + (top + bottom) / 2 >= logoBottom + 8) {
+        expect(Math.abs(top - bottom)).toBeLessThan(1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+      heights.push(fields.height);
+    }
+    expect(Math.abs(heights[1] - heights[0])).toBeLessThan(1);
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveCSS(
+    'height',
+    '44px',
+  );
+  await expect(page.getByRole('button', { name: 'Create an account' })).toBeInViewport();
+  await page.setViewportSize({ width: 844, height: 390 });
+  const logo = await panel.getByRole('img', { name: 'USA', exact: true }).boundingBox();
+  const title = await form.getByText('USA Goals', { exact: true }).boundingBox();
+  if (!logo || !title) throw new Error('Missing landscape branding');
+  const panelBounds = await panel.boundingBox();
+  if (!panelBounds) throw new Error('Missing landscape form panel');
+  expect(logo.x).toBe(24);
+  expect(logo.y - panelBounds.y).toBe(logo.x);
+  expect(logo.y).toBeGreaterThanOrEqual(title.y);
+  expect(logo.y + logo.height).toBeLessThanOrEqual(title.y + title.height);
+  await expect(page.getByRole('button', { name: 'Create an account' })).toBeInViewport({
+    ratio: 1,
+  });
+});
+
+test('only hovering the password eye darkens an icon and Remember me keeps its shape', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  const heading = page.getByRole('heading', { name: 'Labs', exact: true });
+  const ink = await heading.evaluate((el) => getComputedStyle(el).color);
+  for (const name of ['Email', 'Password']) {
+    const input = page.getByLabel(name, { exact: true });
+    const icon = input.locator('..').locator('svg');
+    const idle = await input.evaluate((el) => getComputedStyle(el).borderColor);
+    const muted = await icon.evaluate((el) => getComputedStyle(el).color);
+    await expect(icon).not.toHaveCSS('color', ink);
+    await input.hover();
+    await expect(input).not.toHaveCSS('border-color', idle);
+    await expect(icon).toHaveCSS('color', muted);
+    await expect(input).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await input.focus();
+    await heading.hover();
+    await expect(icon).toHaveCSS('color', muted);
+    await expect(input).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await input.fill('test');
+    await expect(icon).toHaveCSS('color', muted);
+    await heading.click();
+    await expect(icon).toHaveCSS('color', muted);
+    await expect(input).not.toHaveCSS('border-color', idle);
+    await expect(input).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    if (name === 'Password') {
+      await icon.hover();
+      await expect(icon).toHaveCSS('color', ink);
+      await input.hover();
+      await expect(icon).toHaveCSS('color', muted);
+    }
+  }
+
+  const remember = page.getByRole('checkbox', { name: 'Remember me' });
+  const box = await remember.boundingBox();
+  await remember.check();
+  await expect(remember).toHaveCSS('appearance', 'none');
+  await expect(remember).toHaveCSS('border-radius', '4px');
+  expect(await remember.boundingBox()).toEqual(box);
+  await remember.press('Space');
+  await expect(remember).not.toBeChecked();
 });
 
 test('toggle password visibility and return from signup or recovery', async ({ page }) => {
@@ -218,10 +337,15 @@ test('toggle password visibility and return from signup or recovery', async ({ p
   const field = page.getByLabel('Password', { exact: true });
   await expect(email).toHaveAttribute('type', 'email');
   await expect(field).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Show password' }).click();
+  const show = page.getByRole('button', { name: 'Show password' });
+  const hide = page.getByRole('button', { name: 'Hide password' });
+  await expect(show.locator('.lucide-eye-off')).toBeVisible();
+  await show.click();
   await expect(field).toHaveAttribute('type', 'text');
-  await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(hide.locator('.lucide-eye')).toBeVisible();
+  await hide.click();
   await expect(field).toHaveAttribute('type', 'password');
+  await expect(show.locator('.lucide-eye-off')).toBeVisible();
   await page.getByRole('button', { name: 'Create an account' }).click();
   const back = page.getByRole('button', { name: 'Back to login' });
   await back.click();
@@ -247,7 +371,9 @@ test('one click opens the local administrator session without a code', async ({ 
   page.on('request', (request) => {
     if (request.method() === 'POST') posts.push(new URL(request.url()).pathname);
   });
-  await page.getByRole('button', { name: 'Use dummy account' }).click();
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
   expect(posts).toEqual(['/api/auth/demo']);
@@ -271,14 +397,19 @@ test('one click opens the local administrator session without a code', async ({ 
   expect((await page.request.get('/api/agencies')).status()).toBe(401);
 });
 
-test('create an account, sign back in with Remember me and explore the catalog', async ({
-  page,
-}) => {
+test('create a local reader account and sign back in with Remember me', async ({ page }) => {
   await page.goto('/');
   await signIn(page, true);
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
   await capture(page, 'home-desktop');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/login');
+});
+
+test('explore the catalog as a reader', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page);
   await page.getByRole('link', { name: /^Explore/ }).click();
   await expect(page).toHaveURL('/explore');
   const plan = page.getByRole('link', { name: /^Open source plan:/ }).first();

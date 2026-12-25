@@ -1,5 +1,5 @@
 import axios from "axios";
-import { ArrowLeft, ArrowUpRight, Eye, EyeOff, Mail, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Eye, EyeOff, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import {
@@ -14,17 +14,17 @@ import { Input } from "@/components/ui/input";
 import { VisualPanel } from "@/components/ui/visual-panel";
 import { cn } from "@/lib/utils";
 
-const USA_LOGO = "/usa-logo.svg";
 const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
 const LINK =
   "h-auto min-h-6 px-0 py-0 underline decoration-muted-foreground/60 hover:decoration-current";
-const FIELD = "h-11 border-taupe-400 bg-transparent text-sm transition-colors hover:bg-card focus:bg-card";
+const FIELD = "bg-transparent text-sm transition-colors hover:border-ring focus:border-ring";
+const FILLED_FIELD = "border-ring";
 
 type Mode = "login" | "register" | "reset";
 type Action = "login" | "demo" | "send" | "verify";
 
 const HEADINGS: Record<Mode, string> = {
-  login: "Login",
+  login: "Labs",
   register: "Create an account",
   reset: "Reset your password",
 };
@@ -33,7 +33,7 @@ function signInError(error: unknown, action: Action): string {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined;
   if (status === 429) return "Please wait a minute before trying again.";
   if (action === "demo")
-    return "The dummy account is unavailable. Check that local authentication is running.";
+    return "The administrator account is unavailable. Check that local authentication is running.";
   if (status === 403) return "Use a valid .gov email address.";
   if (action === "verify" && status === 422) {
     return "Choose a different password and request a new code.";
@@ -52,7 +52,7 @@ function signInError(error: unknown, action: Action): string {
   );
 }
 
-export default function Login({ next }: { next: string }) {
+export default function Login({ next, readerLogin }: { next: string; readerLogin?: boolean }) {
   const demoEmail =
     typeof document === "undefined"
       ? undefined
@@ -70,10 +70,11 @@ export default function Login({ next }: { next: string }) {
 
   const login = mode === "login";
   const register = mode === "register";
+  const localAdminLogin = login && !!demoEmail && !readerLogin;
   const showInstructions = !login || !demoEmail;
   const address = email.trim().toLowerCase();
   const primary = login
-    ? HEADINGS.login
+    ? "Log in"
     : !sent
       ? "Send code"
       : register
@@ -104,9 +105,7 @@ export default function Login({ next }: { next: string }) {
         return;
       }
       if (address === demoEmail) {
-        setError(
-          "Choose “Use dummy account” on the login screen to open the team administrator account.",
-        );
+        setError("This address is reserved for the local team administrator.");
         return;
       }
     }
@@ -148,39 +147,47 @@ export default function Login({ next }: { next: string }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void authenticate(login ? "login" : sent ? "verify" : "send");
+    if (login) void authenticate(localAdminLogin ? "demo" : "login");
+    else void authenticate(sent ? "verify" : "send");
   }
 
   return (
-    <div className="grid min-h-[calc(100dvh-1.5rem)] grid-cols-1 grid-rows-[1fr_clamp(6rem,calc(70dvh-26rem),22rem)] md:grid-cols-2 md:grid-rows-1">
+    <div className="grid h-[calc(100dvh-1.5rem)] grid-cols-1 grid-rows-[minmax(min-content,1fr)_minmax(2.25rem,clamp(6rem,calc(70dvh-26rem),22rem))] md:grid-cols-2 md:grid-rows-[auto]">
       <section
         data-login-form-panel=""
-        className="login-form-panel relative grid min-w-0 grid-cols-1 px-6 sm:px-10"
+        className="login-form-panel relative flex min-w-0 flex-col items-center px-6 before:flex-1 after:flex-1 sm:px-10"
       >
-        {/* Crop the SVG's vertical padding so the letters align with the art panel. */}
-        <span
-          role="img"
-          aria-label="USA"
-          className="absolute left-4 top-4 h-[1.125rem] w-12 bg-taupe-950"
-          style={{ mask: `url(${USA_LOGO}) center / cover no-repeat` }}
-        />
+        <span role="img" aria-label="USA" className="login-logo absolute left-6 top-6 bg-foreground" />
         <form
-          className="row-start-2 w-full max-w-sm place-self-center"
+          className="w-full max-w-sm flex-none [container-type:inline-size]"
           aria-describedby={showInstructions ? "sign-in-instructions" : undefined}
+          noValidate={localAdminLogin}
           onSubmit={submit}
           onChange={clearFeedback}
           method="post"
         >
-          <img
-            src={USA_LOGO}
-            alt=""
-            width={64}
-            height={32}
-            className="mb-4 h-auto w-[min(32vw,7.25rem)] md:w-32 [@media(max-height:700px)]:mb-1 [@media(max-height:32rem)]:w-20"
-          />
-          <h1 className="font-cond text-3xl font-semibold [@media(max-height:32rem)]:text-2xl/7">
-            {HEADINGS[mode]}
-          </h1>
+          <header className={login ? "text-center" : undefined}>
+            <p className="login-wordmark font-manuka font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
+              USA Goals
+            </p>
+            <h1
+              className={cn(
+                "login-title font-cond font-semibold",
+                login && "relative mx-auto w-fit",
+              )}
+            >
+              {login && (
+                <img
+                  src="/artwork/wildlife_eagle_small_i01.png"
+                  alt=""
+                  width={320}
+                  height={252}
+                  className="absolute right-full top-1/2 mr-2 h-[1em] w-auto max-w-none -translate-y-1/2"
+                />
+              )}
+              {HEADINGS[mode]}
+            </h1>
+          </header>
           {showInstructions && (
             <p
               id="sign-in-instructions"
@@ -204,13 +211,13 @@ export default function Login({ next }: { next: string }) {
             </p>
           )}
 
-          <div className="mt-5 space-y-4 [@media(max-height:700px)]:mt-3 [@media(max-height:700px)]:space-y-3">
+          <div className="login-section space-y-4">
             {!sent ? (
               <div>
                 <label className="block text-sm font-medium" htmlFor="email">
                   Email
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative mt-1">
                   <Input
                     id="email"
                     name="email"
@@ -219,14 +226,14 @@ export default function Login({ next }: { next: string }) {
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
-                    required
+                    required={!localAdminLogin}
                     readOnly={!!pending}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className={cn(FIELD, "pr-11", email && "bg-card")}
+                    className={cn(FIELD, "pr-11", email && FILLED_FIELD)}
                   />
                   <Mail
-                    className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-taupe-500"
                     aria-hidden
                   />
                 </div>
@@ -252,7 +259,7 @@ export default function Login({ next }: { next: string }) {
                 <Input
                   id="code"
                   name="token"
-                  className={cn(FIELD, "mt-1.5", token && "bg-card")}
+                  className={cn(FIELD, "mt-1", token && FILLED_FIELD)}
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -270,19 +277,19 @@ export default function Login({ next }: { next: string }) {
                 <label className="block text-sm font-medium" htmlFor="password">
                   {login ? "Password" : "New password"}
                 </label>
-                <div className="group/password relative mt-1.5">
+                <div className="group/field relative mt-1">
                   <Input
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
                     className={cn(
                       FIELD,
-                      "pr-11 group-hover/password:bg-card group-focus-within/password:bg-card",
-                      password && "bg-card",
+                      "pr-11 group-hover/field:border-ring group-focus-within/field:border-ring",
+                      password && FILLED_FIELD,
                     )}
                     autoComplete={login ? "current-password" : "new-password"}
                     placeholder={login ? "Enter your password" : "At least 8 characters"}
-                    required
+                    required={!localAdminLogin}
                     readOnly={!!pending}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -290,15 +297,15 @@ export default function Login({ next }: { next: string }) {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="group absolute right-0 top-0 h-full w-11 p-0 text-muted-foreground hover:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                    className="group absolute right-0 top-0 h-full w-11 p-0 text-taupe-500 hover:bg-transparent hover:text-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    <span className="grid size-8 place-items-center rounded-sm transition-colors group-hover:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                    <span className="grid size-8 place-items-center rounded-sm group-focus-visible:ring-2 group-focus-visible:ring-ring">
                       {showPassword ? (
-                        <EyeOff className="size-[18px]" aria-hidden />
-                      ) : (
                         <Eye className="size-[18px]" aria-hidden />
+                      ) : (
+                        <EyeOff className="size-[18px]" aria-hidden />
                       )}
                     </span>
                   </Button>
@@ -310,13 +317,27 @@ export default function Login({ next }: { next: string }) {
           {login && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
               <label className="group flex min-h-6 cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="size-4 cursor-pointer appearance-none rounded-[3px] border border-taupe-400 bg-transparent accent-primary transition-colors checked:appearance-auto group-hover:bg-card focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:appearance-auto"
-                  checked={remember}
-                  disabled={!!pending}
-                  onChange={(event) => setRemember(event.target.checked)}
-                />
+                <span className="relative grid size-4 shrink-0 place-items-center">
+                  <input
+                    type="checkbox"
+                    className={cn(
+                      "size-4 cursor-pointer appearance-none rounded-sm border ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 forced-colors:appearance-auto",
+                      remember
+                        ? "border-primary bg-primary group-hover:bg-primary/90"
+                        : "border-taupe-400 bg-transparent group-hover:border-ring group-hover:bg-accent",
+                    )}
+                    checked={remember}
+                    disabled={!!pending}
+                    onChange={(event) => setRemember(event.target.checked)}
+                  />
+                  {remember && (
+                    <Check
+                      aria-hidden
+                      strokeWidth={3}
+                      className="pointer-events-none absolute size-3 text-primary-foreground forced-colors:hidden"
+                    />
+                  )}
+                </span>
                 Remember me
               </label>
               <Button
@@ -341,29 +362,19 @@ export default function Login({ next }: { next: string }) {
             </p>
           )}
 
-          <div className="mt-5 grid gap-2.5 [@media(max-height:700px)]:mt-3 md:[@media(max-height:32rem)]:flex">
-            <Button type="submit" disabled={!!pending} className="h-11 w-full text-[15px]">
-              {pending === "login"
-                ? "Logging in…"
-                : pending === "verify"
-                  ? "Verifying…"
-                  : pending === "send" && !sent
-                    ? "Sending…"
-                    : primary}
-            </Button>
-            {login && demoEmail && (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 w-full gap-2 border-taupe-400 bg-transparent text-[15px] hover:bg-card focus-visible:bg-card"
-                disabled={!!pending}
-                onClick={() => authenticate("demo")}
-              >
-                <UserRound className="size-4" aria-hidden />
-                {pending === "demo" ? "Opening account…" : "Use dummy account"}
-              </Button>
-            )}
-          </div>
+          <Button
+            type="submit"
+            disabled={!!pending}
+            className="login-section w-full text-[15px]"
+          >
+            {pending === "login" || pending === "demo"
+              ? "Logging in…"
+              : pending === "verify"
+                ? "Verifying…"
+                : pending === "send" && !sent
+                  ? "Sending…"
+                  : primary}
+          </Button>
           {sent && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <Button
@@ -386,7 +397,7 @@ export default function Login({ next }: { next: string }) {
               </Button>
             </div>
           )}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted-foreground [@media(max-height:700px)]:mt-3">
+          <div className="login-section flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted-foreground">
             {login && "New to USA Goals?"}
             <Button
               type="button"
@@ -407,17 +418,15 @@ export default function Login({ next }: { next: string }) {
           </div>
         </form>
       </section>
-      <div data-login-art="" className="flex min-h-0 p-4" aria-hidden="true">
-        <VisualPanel>
-          <img
-            src={USA_MAP}
-            alt=""
-            width={1605}
-            height={1263}
-            className="absolute inset-0 m-auto h-4/5 w-4/5 object-contain"
-          />
-        </VisualPanel>
-      </div>
+      <VisualPanel data-login-art="" className="rounded-none" aria-hidden="true">
+        <img
+          src={USA_MAP}
+          alt=""
+          width={1605}
+          height={1263}
+          className="absolute inset-0 m-auto h-4/5 w-4/5 object-contain"
+        />
+      </VisualPanel>
     </div>
   );
 }

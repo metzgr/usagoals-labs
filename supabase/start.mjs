@@ -36,6 +36,9 @@ function localDocker(socketPath) {
         { socketPath, method, path: url, headers, agent: false },
         (response) => {
           res.writeHead(response.statusCode, response.headers);
+          // Docker waits for the /wait headers before starting the container.
+          // The response body only arrives after the container exits.
+          res.flushHeaders();
           response.pipe(res);
         },
       );

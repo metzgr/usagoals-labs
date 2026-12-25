@@ -45,10 +45,15 @@ export default function App() {
 
   if (isLoginPage) {
     const next = loginDestination(location);
+    const readerLogin = new URLSearchParams(location.search).get("reader") === "1";
     return (
       <main className="min-h-screen bg-background">
         <UsgBanner />
-        {status === "authenticated" ? <Navigate to={next} replace /> : <Login next={next} />}
+        {status === "authenticated" ? (
+          <Navigate to={next} replace />
+        ) : (
+          <Login next={next} readerLogin={readerLogin} />
+        )}
       </main>
     );
   }

@@ -21,7 +21,7 @@ const next = "/extraction/1625?view=text#objective-1.1";
 const replace = vi.fn();
 let page: ReactTestRenderer;
 
-function renderLogin(local = false) {
+function renderLogin(local = false, readerLogin = false) {
   vi.stubGlobal("window", { location: { replace } });
   if (local) {
     vi.stubGlobal("document", {
@@ -30,7 +30,7 @@ function renderLogin(local = false) {
     });
   }
   act(() => {
-    page = create(<Login next={next} />);
+    page = create(<Login next={next} readerLogin={readerLogin} />);
   });
 }
 
@@ -74,6 +74,7 @@ describe("account access", () => {
   it("signs in with the exact password and an explicit persistence choice", async () => {
     renderLogin();
     expect(button("Use dummy account")).toBeUndefined();
+    expect(page.root.findByType("form").props.noValidate).toBe(false);
     expect(input("email").props.autoComplete).toBe("username");
     expect(input("password").props.autoComplete).toBe("current-password");
     expect(input("password").props.type).toBe("password");
@@ -87,28 +88,42 @@ describe("account access", () => {
     await click("Hide password");
     await submit();
     expect(signInWithPassword).toHaveBeenCalledWith("alex@agency.gov", " spaces count ", true);
+    expect(signInWithDummyAccount).not.toHaveBeenCalled();
     expect(requestSignInCode).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith(next);
   });
 
-  it("opens the local dummy session in one click without using anything in the form", async () => {
+  it("uses Log in for local administrator access without sending form values", async () => {
     renderLogin(true);
+    expect(button("Use dummy account")).toBeUndefined();
+    expect(page.root.findByType("form").props.noValidate).toBe(true);
     fill("email", "incomplete");
     fill("password", "do not submit");
-    await click("Use dummy account");
+    await submit();
     expect(signInWithDummyAccount).toHaveBeenCalledWith();
     expect(signInWithPassword).not.toHaveBeenCalled();
     expect(requestSignInCode).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith(next);
   });
 
+  it("keeps password sign-in available for a local reader", async () => {
+    renderLogin(true, true);
+    expect(page.root.findByType("form").props.noValidate).toBe(false);
+    fill("email", "reader@example.gov");
+    fill("password", "sample password");
+    await submit();
+    expect(signInWithPassword).toHaveBeenCalledWith("reader@example.gov", "sample password", false);
+    expect(signInWithDummyAccount).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith(next);
+  });
+
   it("stays signed out if local demo authentication is unavailable", async () => {
     renderLogin(true);
     vi.mocked(signInWithDummyAccount).mockRejectedValueOnce(new Error("provider details"));
-    await click("Use dummy account");
-    expect(errorMessage()).toContain("dummy account");
+    await submit();
+    expect(errorMessage()).toContain("administrator account");
     expect(replace).not.toHaveBeenCalled();
-    expect(button("Login")!.props.disabled).toBe(false);
+    expect(button("Log in")!.props.disabled).toBe(false);
   });
 
   it("rejects non-government addresses and handles bad logins without exposing provider details", async () => {
@@ -132,6 +147,7 @@ describe("account access", () => {
   it("verifies signup codes before setting the password and preserves leading zeroes", async () => {
     renderLogin(true);
     await click("Create an account");
+    expect(page.root.findByType("form").props.noValidate).toBe(false);
     fill("email", "alex@example.gov");
     await submit();
     expect(requestSignInCode).toHaveBeenCalledWith("alex@example.gov", true);
