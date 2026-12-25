@@ -23,7 +23,7 @@ type Mode = "login" | "register" | "reset";
 type Action = "login" | "demo" | "send" | "verify";
 
 const HEADINGS: Record<Mode, string> = {
-  login: "Log in",
+  login: "Login",
   register: "Create an account",
   reset: "Reset your password",
 };
@@ -72,7 +72,7 @@ export default function Login({ next }: { next: string }) {
   const showInstructions = !login || !demoEmail;
   const address = email.trim().toLowerCase();
   const primary = login
-    ? "Login"
+    ? HEADINGS.login
     : !sent
       ? "Send code"
       : register
@@ -164,23 +164,10 @@ export default function Login({ next }: { next: string }) {
           onChange={clearFeedback}
           method="post"
         >
-          {login ? (
-            <>
-              <h1 className="font-manuka text-[clamp(4rem,6vw,6rem)] font-bold leading-[0.86] tracking-[0.012em] [word-spacing:0.03em] [@media(max-height:32rem)]:text-[2rem]">
-                {HEADINGS.login}
-              </h1>
-              <p className="mt-5 font-cond text-3xl font-semibold [@media(max-height:700px)]:mt-3 [@media(max-height:32rem)]:mt-1 [@media(max-height:32rem)]:text-lg/5">
-                USA Goals
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mb-6 font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em] [@media(max-height:700px)]:mb-3 [@media(max-height:32rem)]:sr-only">
-                USA Goals
-              </p>
-              <h1 className="font-cond text-3xl font-semibold">{HEADINGS[mode]}</h1>
-            </>
-          )}
+          <p className="mb-6 font-manuka text-[clamp(4rem,6vw,6rem)] font-bold uppercase leading-[0.82] tracking-[-0.0075em] [@media(max-height:700px)]:mb-3 [@media(max-height:32rem)]:sr-only">
+            USA Goals
+          </p>
+          <h1 className="font-cond text-3xl font-semibold">{HEADINGS[mode]}</h1>
           {showInstructions && (
             <p
               id="sign-in-instructions"
