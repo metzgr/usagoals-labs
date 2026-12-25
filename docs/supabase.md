@@ -1,6 +1,6 @@
 # Connecting USA Goals to Supabase later
 
-> This is a design note for the earlier browser profile prototype. The active gateway uses Supabase Auth for email codes. See the [current setup and release commands](../README.md).
+> This is a design note for the earlier browser profile prototype. The active gateway uses Supabase Auth for email and password login, with codes for signup and recovery. See the [current setup and release commands](../README.md).
 
 The [demo account store](../apps/web/lib/account.ts) saves profiles and follows under `usagoals:accounts:v1` in local storage, falling back to memory. Anyone using the same browser profile can access the demo accounts. Use fictional details and start fresh when real accounts launch.
 

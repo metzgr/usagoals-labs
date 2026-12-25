@@ -14,7 +14,7 @@ The development database had 17,943 releases when inspected. The available sibli
 
 ## Publishing workflow
 
-Run from the workspace root with the CLI profile described in [Lakebase setup](lakebase.md). No cloud.gov login is needed. Downloading creates an ignored staging area in `apps/gateway/.catalog`. Only publishing and rollback change Lakebase.
+Run from the workspace root with the CLI profile described in [the gateway setup](../README.md#3-reconnect-databricks). No cloud.gov login is needed. Downloading creates an ignored staging area in `apps/gateway/.catalog`. Only publishing and rollback change Lakebase.
 
 1. Use `pnpm catalog download` for a first or interrupted download. It reuses previously fetched pages. For a new snapshot, `pnpm catalog refresh` archives the previous JSON cache and starts again. PDF files are shared by content hash.
 2. To add more public releases, run the optional verifier below. Review the unresolved and paused lists locally.
@@ -23,7 +23,7 @@ Run from the workspace root with the CLI profile described in [Lakebase setup](l
 5. Run `pnpm catalog publish` to write a validated release to the configured Lakebase project. The importer serializes publications with a transaction-level lock, validates stored totals, and switches the live pointer on commit. It refuses decreasing inventories. Investigate legitimate retirements and review the migration before changing these guards.
 6. Run `pnpm catalog verify` to read back the live counts and release hash. Use `pnpm test:api` with the local gateway running to verify all client operations. To reverse a switch, run `pnpm catalog rollback` and verify again. A second rollback swaps the two pointers back.
 
-The importer does not delete releases. Keep the matching PDF files for every retained release. A second checkout of this repo needs `pnpm catalog download` to populate the local PDF cache even when the shared release is already installed. For a shared deployment, serve those same hash-verified public files through a protected object-store adapter.
+The importer does not delete releases. Keep the matching PDF files for every retained release. When [moving to a new Mac](../README.md#start-on-a-new-mac), restore the verified PDF cache from the transfer ZIP. A fresh `pnpm catalog download` can miss the 15 Treasury files recovered from the sibling checkout. Publishing also requires the separate staging data. For a shared deployment, serve those same hash-verified public files through a protected object-store adapter.
 
 ### Official publisher verification
 
