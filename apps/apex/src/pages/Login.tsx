@@ -18,7 +18,7 @@ const USA_LOGO = new URL("../assets/usa-logo-compact.svg", import.meta.url).href
 const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
 const LINK =
   "h-auto min-h-6 px-0 py-0 underline decoration-muted-foreground/60 hover:decoration-current";
-const FIELD = "h-11 border-taupe-400 bg-transparent text-base transition-colors hover:bg-card focus:bg-card";
+const FIELD = "h-11 border-taupe-400 bg-transparent text-sm transition-colors hover:bg-card focus:bg-card";
 
 type Mode = "login" | "register" | "reset";
 type Action = "login" | "demo" | "send" | "verify";
@@ -165,12 +165,13 @@ export default function Login({ next }: { next: string }) {
           onChange={clearFeedback}
           method="post"
         >
-          <p className="mb-6 flex h-[0.82em] items-center gap-[0.2em] text-[min(18vw,4rem)] md:text-[clamp(4rem,6vw,5.25rem)] [@media(max-height:700px)]:mb-3 [@media(max-height:32rem)]:text-[2.75rem]">
-            <img src={USA_LOGO} alt="" width={59} height={32} className="h-[1em] w-auto shrink-0" />
-            <span className="whitespace-nowrap font-manuka font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
-              USA Goals
-            </span>
-          </p>
+          <img
+            src={USA_LOGO}
+            alt=""
+            width={59}
+            height={32}
+            className="mb-4 h-[min(18vw,4rem)] w-auto md:h-[clamp(4rem,6vw,5.25rem)] [@media(max-height:700px)]:mb-1 [@media(max-height:32rem)]:h-11"
+          />
           <h1 className="font-cond text-3xl font-semibold [@media(max-height:32rem)]:text-2xl/7">
             {HEADINGS[mode]}
           </h1>

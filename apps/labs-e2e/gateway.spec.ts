@@ -52,12 +52,13 @@ async function expectLoginLayout(page: Page) {
   expect(mark.x).toBeLessThanOrEqual(fields.x);
   expect(mark.y + mark.height).toBeLessThan(fields.y);
   const large = await wordmark.boundingBox();
-  const title = await panel.getByText('USA Goals', { exact: true }).boundingBox();
-  if (!large || !title) throw new Error('Missing USA Goals lockup');
+  if (!large) throw new Error('Missing large USA logo');
   expect(large.height).toBeGreaterThan(mark.height);
-  expect(large.x + large.width).toBeLessThan(title.x);
-  expect(title.x + title.width).toBeLessThanOrEqual(fields.x + fields.width);
-  expect(Math.abs(large.y + large.height / 2 - (title.y + title.height / 2))).toBeLessThan(1);
+  expect(large.x).toBe(fields.x);
+  await expect(panel.getByText('USA Goals', { exact: true })).toHaveCount(0);
+  for (const field of await panel.locator('input:visible:not([type="checkbox"])').all()) {
+    await expect(field).toHaveCSS('font-size', '14px');
+  }
   const art = page.locator('[data-login-art]');
   const image = art.locator('img');
   await expect(image).toBeVisible();
