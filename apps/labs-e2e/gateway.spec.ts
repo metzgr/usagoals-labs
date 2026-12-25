@@ -27,7 +27,9 @@ async function expectLoginLayout(page: Page) {
   await expect(panel.locator('img')).toHaveCount(2);
   await expect(logo).toHaveAttribute('alt', 'USA');
   await expect(wordmark).toHaveAttribute('alt', '');
-  await expect(wordmark).toHaveAttribute('src', (await logo.getAttribute('src'))!);
+  await expect(logo).toHaveAttribute('src', '/usa-logo.svg');
+  await expect(wordmark).toHaveAttribute('src', '/usa-logo.svg');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/usa-logo.svg');
   await expect(panel.locator('figcaption')).toHaveCount(0);
   const ink = await logo.evaluate(async (img: HTMLImageElement) => {
     await img.decode();
@@ -35,8 +37,8 @@ async function expectLoginLayout(page: Page) {
     context.drawImage(img, 0, 0);
     const points = [
       [2, 10], // U stem
-      [29, 15], // S spine
-      [48, 20], // A crossbar
+      [31, 15], // S spine
+      [51, 20], // A crossbar
     ];
     return points.map(([x, y]) => Array.from(context.getImageData(x, y, 1, 1).data));
   });
@@ -48,12 +50,13 @@ async function expectLoginLayout(page: Page) {
   const mark = await logo.boundingBox();
   const fields = await panel.locator('form').boundingBox();
   if (!mark || !fields) throw new Error('Missing login logo or form');
-  expect(mark).toMatchObject({ width: 59, height: 32 });
+  expect(mark).toMatchObject({ width: 64, height: 32 });
   expect(mark.x).toBeLessThanOrEqual(fields.x);
   expect(mark.y + mark.height).toBeLessThan(fields.y);
   const large = await wordmark.boundingBox();
   if (!large) throw new Error('Missing large USA logo');
   expect(large.height).toBeGreaterThan(mark.height);
+  expect(large.width / large.height).toBeCloseTo(2);
   expect(large.x).toBe(fields.x);
   await expect(panel.getByText('USA Goals', { exact: true })).toHaveCount(0);
   for (const field of await panel.locator('input:visible:not([type="checkbox"])').all()) {

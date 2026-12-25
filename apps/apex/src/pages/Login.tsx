@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { VisualPanel } from "@/components/ui/visual-panel";
 import { cn } from "@/lib/utils";
 
-const USA_LOGO = new URL("../assets/usa-logo-compact.svg", import.meta.url).href;
+const USA_LOGO = "/usa-logo.svg";
 const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
 const LINK =
   "h-auto min-h-6 px-0 py-0 underline decoration-muted-foreground/60 hover:decoration-current";
@@ -157,7 +157,7 @@ export default function Login({ next }: { next: string }) {
         data-login-form-panel=""
         className="login-form-panel grid min-w-0 grid-cols-1 px-6 sm:px-10"
       >
-        <img src={USA_LOGO} alt="USA" width={59} height={32} />
+        <img src={USA_LOGO} alt="USA" width={64} height={32} />
         <form
           className="w-full max-w-sm place-self-center"
           aria-describedby={showInstructions ? "sign-in-instructions" : undefined}
@@ -168,7 +168,7 @@ export default function Login({ next }: { next: string }) {
           <img
             src={USA_LOGO}
             alt=""
-            width={59}
+            width={64}
             height={32}
             className="mb-4 h-[min(18vw,4rem)] w-auto md:h-[clamp(4rem,6vw,5.25rem)] [@media(max-height:700px)]:mb-1 [@media(max-height:32rem)]:h-11"
           />
