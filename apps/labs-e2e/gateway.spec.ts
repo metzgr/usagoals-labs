@@ -186,7 +186,8 @@ test('guests cannot read catalog data or request a code for a non-government add
   expect(denied.status()).toBe(403);
   await page.goto('/');
   await expect(page).toHaveURL('/login');
-  await expect(page.getByRole('heading', { name: 'Login', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Log in', level: 1, exact: true })).toBeVisible();
+  await expect(page.locator('form h1 + p')).toHaveText('USA Goals');
   await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use dummy account' })).toBeVisible();
   await capture(page, 'sign-in-desktop');
