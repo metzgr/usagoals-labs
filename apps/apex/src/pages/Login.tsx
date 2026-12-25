@@ -176,7 +176,7 @@ export default function Login({ next }: { next: string }) {
             alt=""
             width={64}
             height={32}
-            className="mb-4 h-[min(18vw,4rem)] w-auto md:h-[clamp(4rem,6vw,5.25rem)] [@media(max-height:700px)]:mb-1 [@media(max-height:32rem)]:h-11"
+            className="mb-4 h-[min(16vw,3.625rem)] w-auto md:h-[clamp(3.625rem,5.4vw,4.75rem)] [@media(max-height:700px)]:mb-1 [@media(max-height:32rem)]:h-10"
           />
           <h1 className="font-cond text-3xl font-semibold [@media(max-height:32rem)]:text-2xl/7">
             {HEADINGS[mode]}
