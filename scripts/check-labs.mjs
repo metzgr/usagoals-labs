@@ -2,22 +2,36 @@ import { request } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { parseEnv } from 'node:util';
 
 // This check is restricted to a local inbox and loopback server. It never
 // sends a test sign-in to a hosted Auth project.
 const origin = 'http://127.0.0.1:' + Number(process.env.LABS_PORT ?? 3000);
 const mail = 'http://127.0.0.1:54324/api/v1';
-const env = await readFile('apps/gateway/.env.local', 'utf8');
-assert.match(env, /^SUPABASE_URL=http:\/\/127\.0\.0\.1:54321$/m);
-const context = await request.newContext({ baseURL: origin, extraHTTPHeaders: { Origin: origin } });
+// Never pass the environment file to an assertion. Failures print its contents.
+const { SUPABASE_URL } = parseEnv(await readFile('apps/gateway/.env.local', 'utf8'));
+if (SUPABASE_URL !== 'http://127.0.0.1:54321')
+  throw new Error('API check requires local Supabase Auth.');
+const login = await fetch(origin + '/login', { redirect: 'error' });
+if (!login.ok || !(await login.text()).includes('<meta name="labs-local-inbox"'))
+  throw new Error('API check requires the local gateway and test inbox.');
+const context = await request.newContext({
+  baseURL: origin,
+  extraHTTPHeaders: { Origin: origin },
+  maxRedirects: 0,
+});
+async function inbox(path) {
+  const response = await fetch(mail + path, { redirect: 'error' });
+  return response.json();
+}
 const email = 'contract-' + randomUUID() + '@example.gov';
 const send = await context.post('/api/auth/code', { data: { email } });
 assert.equal(send.status(), 200);
 let token;
 for (let i = 0; i < 25 && !token; i++) {
-  const list = await (await fetch(mail + '/search?query=to:' + encodeURIComponent(email))).json();
+  const list = await inbox('/search?query=to:' + encodeURIComponent(email));
   if (list.messages?.length) {
-    const message = await (await fetch(mail + '/message/' + list.messages[0].ID)).json();
+    const message = await inbox('/message/' + list.messages[0].ID);
     token = message.Text.match(/\b\d{6}\b/)?.[0];
   }
   if (!token) await new Promise((resolve) => setTimeout(resolve, 200));
