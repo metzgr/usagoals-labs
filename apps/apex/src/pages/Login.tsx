@@ -17,7 +17,7 @@ const USA_LOGO = new URL("../assets/usa-logo-compact.svg", import.meta.url).href
 const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
 const LINK =
   "h-auto min-h-6 px-0 py-0 underline decoration-muted-foreground/60 hover:decoration-current";
-const FIELD = "h-11 border-taupe-400 bg-card pr-11 text-base";
+const FIELD = "h-11 border-taupe-400 bg-transparent pr-11 text-base";
 
 type Mode = "login" | "register" | "reset";
 type Action = "login" | "demo" | "send" | "verify";
@@ -239,7 +239,7 @@ export default function Login({ next }: { next: string }) {
                 <Input
                   id="code"
                   name="token"
-                  className="mt-1.5 h-11 border-taupe-400 bg-card text-base"
+                  className="mt-1.5 h-11 border-taupe-400 bg-transparent text-base"
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -295,7 +295,7 @@ export default function Login({ next }: { next: string }) {
               <label className="flex min-h-6 cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
-                  className="size-4 cursor-pointer appearance-none rounded-[3px] border border-taupe-400 bg-card accent-primary checked:appearance-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:appearance-auto"
+                  className="size-4 cursor-pointer appearance-none rounded-[3px] border border-taupe-400 bg-transparent accent-primary checked:appearance-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:appearance-auto"
                   checked={remember}
                   disabled={!!pending}
                   onChange={(event) => setRemember(event.target.checked)}
@@ -338,7 +338,7 @@ export default function Login({ next }: { next: string }) {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full gap-2 border-taupe-400 text-[15px]"
+                className="h-11 w-full gap-2 border-taupe-400 bg-transparent text-[15px]"
                 disabled={!!pending}
                 onClick={() => authenticate("demo")}
               >
