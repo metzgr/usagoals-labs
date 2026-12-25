@@ -22,16 +22,15 @@ async function readCode(id: string) {
 
 async function expectLoginLayout(page: Page) {
   const panel = page.locator('[data-login-form-panel]');
-  const logo = panel.locator(':scope > img');
+  const logo = panel.getByRole('img', { name: 'USA', exact: true });
   const wordmark = panel.locator('form img');
-  await expect(panel.locator('img')).toHaveCount(2);
-  await expect(logo).toHaveAttribute('alt', 'USA');
+  await expect(logo).toHaveCSS('background-color', 'rgb(12, 10, 9)');
+  await expect(logo).toHaveCSS('mask-image', /usa-logo\.svg/);
   await expect(wordmark).toHaveAttribute('alt', '');
-  await expect(logo).toHaveAttribute('src', '/usa-logo.svg');
   await expect(wordmark).toHaveAttribute('src', '/usa-logo.svg');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/usa-logo.svg');
   await expect(panel.locator('figcaption')).toHaveCount(0);
-  const ink = await logo.evaluate(async (img: HTMLImageElement) => {
+  const ink = await wordmark.evaluate(async (img: HTMLImageElement) => {
     await img.decode();
     const context = document.createElement('canvas').getContext('2d')!;
     context.drawImage(img, 0, 0);
@@ -50,7 +49,7 @@ async function expectLoginLayout(page: Page) {
   const mark = await logo.boundingBox();
   const fields = await panel.locator('form').boundingBox();
   if (!mark || !fields) throw new Error('Missing login logo or form');
-  expect(mark).toMatchObject({ width: 64, height: 32 });
+  expect(mark).toMatchObject({ width: 48, height: 18 });
   expect(mark.x).toBeLessThanOrEqual(fields.x);
   expect(mark.y + mark.height).toBeLessThan(fields.y);
   const large = await wordmark.boundingBox();
@@ -69,7 +68,10 @@ async function expectLoginLayout(page: Page) {
   await image.evaluate((img: HTMLImageElement) => img.decode());
   const form = await panel.boundingBox();
   const illustration = await art.boundingBox();
-  if (!form || !illustration) throw new Error('Missing login panel');
+  const card = await art.locator('section').boundingBox();
+  if (!form || !illustration || !card) throw new Error('Missing login panel');
+  expect(mark.x - form.x).toBe(illustration.x + illustration.width - card.x - card.width);
+  expect(mark.y - form.y).toBe(card.y - illustration.y);
   const { width, overflow, split } = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,

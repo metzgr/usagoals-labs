@@ -155,11 +155,17 @@ export default function Login({ next }: { next: string }) {
     <div className="grid min-h-[calc(100dvh-1.5rem)] grid-cols-1 grid-rows-[1fr_clamp(6rem,calc(70dvh-26rem),22rem)] md:grid-cols-2 md:grid-rows-1">
       <section
         data-login-form-panel=""
-        className="login-form-panel grid min-w-0 grid-cols-1 px-6 sm:px-10"
+        className="login-form-panel relative grid min-w-0 grid-cols-1 px-6 sm:px-10"
       >
-        <img src={USA_LOGO} alt="USA" width={64} height={32} />
+        {/* Crop the SVG's vertical padding so the letters align with the art panel. */}
+        <span
+          role="img"
+          aria-label="USA"
+          className="absolute left-4 top-4 h-[1.125rem] w-12 bg-taupe-950"
+          style={{ mask: `url(${USA_LOGO}) center / cover no-repeat` }}
+        />
         <form
-          className="w-full max-w-sm place-self-center"
+          className="row-start-2 w-full max-w-sm place-self-center"
           aria-describedby={showInstructions ? "sign-in-instructions" : undefined}
           onSubmit={submit}
           onChange={clearFeedback}
