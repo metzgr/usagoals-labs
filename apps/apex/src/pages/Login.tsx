@@ -12,12 +12,13 @@ import { userSafeRequestMessage } from "@/api/request-resilience";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VisualPanel } from "@/components/ui/visual-panel";
+import { cn } from "@/lib/utils";
 
 const USA_LOGO = new URL("../assets/usa-logo-compact.svg", import.meta.url).href;
 const USA_MAP = new URL("../assets/usa-map.png", import.meta.url).href;
 const LINK =
   "h-auto min-h-6 px-0 py-0 underline decoration-muted-foreground/60 hover:decoration-current";
-const FIELD = "h-11 border-taupe-400 bg-transparent pr-11 text-base";
+const FIELD = "h-11 border-taupe-400 bg-transparent text-base transition-colors hover:bg-card focus:bg-card";
 
 type Mode = "login" | "register" | "reset";
 type Action = "login" | "demo" | "send" | "verify";
@@ -210,7 +211,7 @@ export default function Login({ next }: { next: string }) {
                     readOnly={!!pending}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className={FIELD}
+                    className={cn(FIELD, "pr-11", email && "bg-card")}
                   />
                   <Mail
                     className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -239,7 +240,7 @@ export default function Login({ next }: { next: string }) {
                 <Input
                   id="code"
                   name="token"
-                  className="mt-1.5 h-11 border-taupe-400 bg-transparent text-base"
+                  className={cn(FIELD, "mt-1.5", token && "bg-card")}
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -257,12 +258,16 @@ export default function Login({ next }: { next: string }) {
                 <label className="block text-sm font-medium" htmlFor="password">
                   {login ? "Password" : "New password"}
                 </label>
-                <div className="relative mt-1.5">
+                <div className="group/password relative mt-1.5">
                   <Input
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    className={FIELD}
+                    className={cn(
+                      FIELD,
+                      "pr-11 group-hover/password:bg-card group-focus-within/password:bg-card",
+                      password && "bg-card",
+                    )}
                     autoComplete={login ? "current-password" : "new-password"}
                     placeholder={login ? "Enter your password" : "At least 8 characters"}
                     required
@@ -292,10 +297,10 @@ export default function Login({ next }: { next: string }) {
 
           {login && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
-              <label className="flex min-h-6 cursor-pointer items-center gap-2">
+              <label className="group flex min-h-6 cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
-                  className="size-4 cursor-pointer appearance-none rounded-[3px] border border-taupe-400 bg-transparent accent-primary checked:appearance-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:appearance-auto"
+                  className="size-4 cursor-pointer appearance-none rounded-[3px] border border-taupe-400 bg-transparent accent-primary transition-colors checked:appearance-auto group-hover:bg-card focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:appearance-auto"
                   checked={remember}
                   disabled={!!pending}
                   onChange={(event) => setRemember(event.target.checked)}
@@ -338,7 +343,7 @@ export default function Login({ next }: { next: string }) {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full gap-2 border-taupe-400 bg-transparent text-[15px]"
+                className="h-11 w-full gap-2 border-taupe-400 bg-transparent text-[15px] hover:bg-card focus-visible:bg-card"
                 disabled={!!pending}
                 onClick={() => authenticate("demo")}
               >
