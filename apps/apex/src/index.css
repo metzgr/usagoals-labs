@@ -244,18 +244,18 @@
     width: 100%;
     height: 90%;
     object-fit: contain;
-    transform: scale(0.61);
+    transform: scale(0.65);
   }
 
   @container home-hero (min-height: 9rem) {
     .home-mobile-art {
-      /* Center the rows at 19.5%, 47.5% and 75.5%. */
-      inset-block: 5.5% 10.5%;
+      /* Center the rows at 17.5%, 46.5% and 75.5%. */
+      inset-block: 3% 10%;
     }
 
     .home-mobile-art-item img {
-      /* Preserve the original image height with 28% row spacing. */
-      height: calc(100% * 30 / 28);
+      /* Preserve the original image height with 29% row spacing. */
+      height: calc(100% * 30 / 29);
     }
   }
 
