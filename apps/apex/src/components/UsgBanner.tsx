@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { AccountControl } from "@/auth/AccountControl";
-
 export function UsgBanner({
   collapseOnPlanScroll = false,
 }: {
@@ -41,26 +39,21 @@ export function UsgBanner({
         <aside
           aria-label="Prototype notice"
           aria-hidden={collapsed}
-          className="relative isolate flex h-6 items-center gap-x-5 overflow-hidden bg-foreground px-5 py-1 sm:before:flex-1"
+          className="flex h-6 items-center justify-center overflow-hidden bg-foreground px-3 py-1"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p
-              className={[
-                "flex items-center text-[10.5px] leading-[14px] tracking-[0.025em] text-background/90 transition-opacity duration-100 ease-out motion-reduce:transition-none motion-reduce:delay-0",
-                collapsed ? "opacity-0 delay-0" : "opacity-100 delay-150",
-              ].join(" ")}
-            >
-              <img
-                className="mr-[6px] inline size-3.5 -translate-y-[0.5px]"
-                src="/icons/usa-flag.svg"
-                alt="U.S. flag"
-              />
-              A prototype from the U.S. Strategy Data Project
-            </p>
-          </div>
-          <div className="flex flex-1 justify-end">
-            <AccountControl />
-          </div>
+          <p
+            className={[
+              "flex items-center text-[10.5px] leading-[14px] tracking-[0.025em] text-background/90 transition-opacity duration-100 ease-out motion-reduce:transition-none motion-reduce:delay-0",
+              collapsed ? "opacity-0 delay-0" : "opacity-100 delay-150",
+            ].join(" ")}
+          >
+            <img
+              className="mr-[6px] inline size-3.5 -translate-y-[0.5px]"
+              src="/icons/usa-flag.svg"
+              alt="U.S. flag"
+            />
+            A prototype from the U.S. Strategy Data Project
+          </p>
         </aside>
       </div>
     </div>

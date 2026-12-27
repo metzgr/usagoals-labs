@@ -93,29 +93,30 @@ describe("account access", () => {
     expect(replace).toHaveBeenCalledWith(next);
   });
 
-  it("uses Log in for local administrator access without sending form values", async () => {
+  it("opens Home for the sample account even when a saved page was requested", async () => {
     renderLogin(true);
     expect(button("Use dummy account")).toBeUndefined();
     expect(page.root.findByType("form").props.noValidate).toBe(true);
-    fill("email", "incomplete");
-    fill("password", "do not submit");
     await submit();
     expect(signInWithDummyAccount).toHaveBeenCalledWith();
     expect(signInWithPassword).not.toHaveBeenCalled();
     expect(requestSignInCode).not.toHaveBeenCalled();
-    expect(replace).toHaveBeenCalledWith(next);
+    expect(replace).toHaveBeenCalledWith("/");
   });
 
-  it("keeps password sign-in available for a local reader", async () => {
-    renderLogin(true, true);
-    expect(page.root.findByType("form").props.noValidate).toBe(false);
-    fill("email", "reader@example.gov");
-    fill("password", "sample password");
-    await submit();
-    expect(signInWithPassword).toHaveBeenCalledWith("reader@example.gov", "sample password", false);
-    expect(signInWithDummyAccount).not.toHaveBeenCalled();
-    expect(replace).toHaveBeenCalledWith(next);
-  });
+  it.each([false, true])(
+    "preserves the saved page for typed credentials (reader login: %s)",
+    async (readerLogin) => {
+      renderLogin(true, readerLogin);
+      fill("email", "reader@example.gov");
+      fill("password", "sample password");
+      expect(page.root.findByType("form").props.noValidate).toBe(false);
+      await submit();
+      expect(signInWithPassword).toHaveBeenCalledWith("reader@example.gov", "sample password", false);
+      expect(signInWithDummyAccount).not.toHaveBeenCalled();
+      expect(replace).toHaveBeenCalledWith(next);
+    },
+  );
 
   it("stays signed out if local demo authentication is unavailable", async () => {
     renderLogin(true);
@@ -223,6 +224,9 @@ describe("login destinations", () => {
     "/login?next=/login",
     "/api/auth/logout",
     "/explore/%2e%2e/api/auth/me",
+    "/apps",
+    "/apps/usa-goals#comments",
+    "/usa-goals",
   ])("rejects unsafe or non-page destinations (%s)", (target) => {
     expect(loginDestination({ search: "?next=" + encodeURIComponent(target), hash: "" })).toBe("/");
   });

@@ -40,7 +40,7 @@ function NotFound() {
 
 export default function App() {
   const location = useLocation();
-  const { status } = useAuth();
+  const { status, team } = useAuth();
   const isLoginPage = location.pathname === "/login";
 
   if (isLoginPage) {
@@ -50,7 +50,7 @@ export default function App() {
       <main className="min-h-screen bg-background">
         <UsgBanner />
         {status === "authenticated" ? (
-          <Navigate to={next} replace />
+          <Navigate to={team?.role === "team_admin" ? "/" : next} replace />
         ) : (
           <Login next={next} readerLogin={readerLogin} />
         )}
@@ -95,13 +95,14 @@ export default function App() {
     location.pathname === "/explore";
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-dvh bg-background">
       <UsgBanner collapseOnPlanScroll={location.pathname.startsWith("/extraction/")} />
       {!hideTopbar && <AppTopbar />}
       <Suspense fallback={<PageLoadingSpinner />}>
         <Routes>
-          <Route path="/login" element={<Navigate to="/" replace />} />
           <Route path="/" element={<Home />} />
+          <Route path="/apps/*" element={<Navigate to="/" replace />} />
+          <Route path="/usa-goals" element={<Navigate to="/" replace />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/explore/themes/:tag" element={<ThemeExplorer />} />
           <Route path="/explore/press-releases" element={<PressReleaseExplorer />} />

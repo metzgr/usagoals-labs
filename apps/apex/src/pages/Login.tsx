@@ -24,7 +24,7 @@ type Mode = "login" | "register" | "reset";
 type Action = "login" | "demo" | "send" | "verify";
 
 const HEADINGS: Record<Mode, string> = {
-  login: "Labs",
+  login: "Login",
   register: "Create an account",
   reset: "Reset your password",
 };
@@ -70,7 +70,7 @@ export default function Login({ next, readerLogin }: { next: string; readerLogin
 
   const login = mode === "login";
   const register = mode === "register";
-  const localAdminLogin = login && !!demoEmail && !readerLogin;
+  const localAdminLogin = login && !!demoEmail && !readerLogin && !email && !password;
   const showInstructions = !login || !demoEmail;
   const address = email.trim().toLowerCase();
   const primary = login
@@ -137,8 +137,8 @@ export default function Login({ next, readerLogin }: { next: string; readerLogin
         setPending(null);
         return;
       }
-      // Recheck the server session before rendering the original destination.
-      window.location.replace(next);
+      // The sample always starts at Home. Personal accounts resume their saved page.
+      window.location.replace(action === "demo" ? "/" : next);
     } catch (error) {
       setError(signInError(error, action));
       setPending(null);
@@ -170,23 +170,7 @@ export default function Login({ next, readerLogin }: { next: string; readerLogin
             <p className="login-wordmark font-manuka font-bold uppercase leading-[0.82] tracking-[-0.0075em]">
               USA Goals
             </p>
-            <h1
-              className={cn(
-                "login-title font-cond font-semibold",
-                login && "relative mx-auto w-fit",
-              )}
-            >
-              {login && (
-                <img
-                  src="/artwork/wildlife_eagle_small_i01.png"
-                  alt=""
-                  width={320}
-                  height={252}
-                  className="absolute right-full top-1/2 mr-2 h-[1em] w-auto max-w-none -translate-y-1/2"
-                />
-              )}
-              {HEADINGS[mode]}
-            </h1>
+            <h1 className="login-title font-cond font-semibold">{HEADINGS[mode]}</h1>
           </header>
           {showInstructions && (
             <p

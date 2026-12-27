@@ -33,7 +33,7 @@ async function expectLoginLayout(page: Page) {
   await expect(wordmark).toHaveCSS('font-family', /^Manuka,/);
   await expect(wordmark).toHaveCSS('font-weight', '700');
   await page.evaluate(() => document.fonts.ready);
-  expect(await page.evaluate(() => document.fonts.check('700 144px Manuka'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('700 120px Manuka'))).toBe(true);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/usa-logo.svg');
   await expect(panel.locator('figcaption')).toHaveCount(0);
   const fields = await panel.locator('form').boundingBox();
@@ -43,7 +43,7 @@ async function expectLoginLayout(page: Page) {
     throw new Error('Missing login branding or form');
   }
   expect(logo.width / logo.height).toBeCloseTo(61.5 / 24.164);
-  expect(logo.width).toBeLessThanOrEqual(48);
+  expect(logo.width).toBe(56);
   expect(logo.x).toBe(24);
   expect(logo.y + logo.height).toBeLessThan(fields.y);
   expect(title.x).toBe(fields.x);
@@ -108,13 +108,25 @@ async function submitCredentials(page: Page, code?: string) {
     ]);
     expect(result.request().method()).toBe('POST');
     expect(result.status()).toBe(200);
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await page.waitForURL((url) => url.pathname !== '/login');
+    expect(await (await page.request.get('/api/auth/me')).json()).toMatchObject({
+      authenticated: true,
+    });
   } catch {
     // Keep secrets out of Playwright's failure context.
     await page.close();
     throw new Error('Local reader authentication failed.');
   }
   await expect(page.getByRole('button', { name: 'Team administrator' })).toHaveCount(0);
+}
+
+async function signOutFromHome(page: Page) {
+  if (new URL(page.url()).pathname !== '/') await page.goto('/');
+  const nav = page.getByLabel('Homepage navigation');
+  await nav.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
+  expect((await page.request.get('/api/agencies')).status()).toBe(401);
 }
 
 async function createReader(page: Page) {
@@ -140,16 +152,11 @@ async function createReader(page: Page) {
     })
     .toBe(true);
   await submitCredentials(page, token);
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL('/login');
-  expect((await page.request.get('/api/agencies')).status()).toBe(401);
+  await signOutFromHome(page);
   await page.goto(login);
 }
 
 async function signIn(page: Page, remember = false) {
-  const login = new URL(page.url());
-  login.searchParams.set('reader', '1');
-  await page.goto(login.href);
   // Guard against a local gateway configured to use hosted Supabase Auth.
   await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
   await expectLoginLayout(page);
@@ -202,16 +209,13 @@ test('guests cannot read catalog data or request a code for a non-government add
   expect(denied.status()).toBe(403);
   await page.goto('/');
   await expect(page).toHaveURL('/login');
-  const labs = page.getByRole('heading', { name: 'Labs', exact: true });
-  await expect(labs).toBeVisible();
-  const eagle = labs.locator('img');
-  await expect(eagle).toHaveAttribute('src', '/artwork/wildlife_eagle_small_i01.png');
-  await expect(eagle).toHaveAttribute('alt', '');
-  await eagle.evaluate((img: HTMLImageElement) => img.decode());
+  const login = page.getByRole('heading', { name: 'Login', exact: true });
+  await expect(login).toBeVisible();
+  await expect(page.locator('[data-login-form-panel] header img')).toHaveCount(0);
   await expect(page.locator('.login-wordmark')).toHaveCSS('text-align', 'center');
-  const offset = await labs.evaluate((heading) => {
+  const offset = await login.evaluate((heading) => {
     const range = document.createRange();
-    range.selectNodeContents(heading.lastChild!);
+    range.selectNodeContents(heading);
     const text = range.getBoundingClientRect();
     const header = heading.parentElement!.getBoundingClientRect();
     return text.left + text.width / 2 - (header.left + header.width / 2);
@@ -221,8 +225,7 @@ test('guests cannot read catalog data or request a code for a non-government add
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use dummy account' })).toHaveCount(0);
   await expectLoginLayout(page);
-  await expect(page.getByRole('img', { name: 'USA', exact: true })).toHaveCSS('width', '48px');
-  await expect(page.getByText('USA Goals', { exact: true })).toHaveCSS('font-size', '144px');
+  await expect(page.getByText('USA Goals', { exact: true })).toHaveCSS('font-size', '120px');
   await capture(page, 'sign-in-desktop');
   await page.setViewportSize({ width: 390, height: 844 });
   await expectLoginLayout(page);
@@ -252,6 +255,7 @@ test('the log in form stays centered and fits short screens without jumping', as
       const fields = await form.boundingBox();
       const logo = await panel.getByRole('img', { name: 'USA', exact: true }).boundingBox();
       if (!bounds || !fields || !logo) throw new Error('Missing log in form or logo');
+      expect(logo.width).toBe(56);
       const top = fields.y - bounds.y;
       const bottom = bounds.y + bounds.height - fields.y - fields.height;
       expect(logo.x).toBe(24);
@@ -291,7 +295,7 @@ test('only hovering the password eye darkens an icon and Remember me keeps its s
   page,
 }) => {
   await page.goto('/login');
-  const heading = page.getByRole('heading', { name: 'Labs', exact: true });
+  const heading = page.getByRole('heading', { name: 'Login', exact: true });
   const ink = await heading.evaluate((el) => getComputedStyle(el).color);
   for (const name of ['Email', 'Password']) {
     const input = page.getByLabel(name, { exact: true });
@@ -364,8 +368,10 @@ test('toggle password visibility and return from signup or recovery', async ({ p
   await expect(field).toBeVisible();
 });
 
-test('one click opens the local administrator session without a code', async ({ page }) => {
-  await page.goto('/');
+test('one click opens USA Goals Home for the sample account, even from a plan link', async ({
+  page,
+}) => {
+  await page.goto('/extraction/1625?view=text#objective-1.1');
   await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
   const posts: string[] = [];
   page.on('request', (request) => {
@@ -377,34 +383,248 @@ test('one click opens the local administrator session without a code', async ({ 
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
   expect(posts).toEqual(['/api/auth/demo']);
-  const account = page.getByRole('button', { name: 'Team administrator' });
-  const popover = page.getByRole('dialog', { name: 'Team account' });
-  await account.click();
-  await expect(popover).toContainText('General Services Administration');
-  await expect(popover).toContainText('Performance Management');
-  await capture(page, 'team-account');
-  await page.keyboard.press('Escape');
-  await expect(account).toBeFocused();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
-  await account.click();
-  await expect(popover).toContainText('Performance Management');
-  await capture(page, 'team-account-mobile');
-  await popover.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveTitle('USA Goals');
+  await expect(page.getByRole('link', { name: /^Explore/ })).toHaveAttribute('href', '/explore');
+  await expect(page.getByRole('link', { name: 'Review' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Team administrator' })).toHaveCount(0);
+  const notice = page.getByLabel('Prototype notice');
+  const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+  for (const [width, height, inset] of [
+    [1440, 960, 40],
+    [390, 844, 24],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(notice.getByRole('button')).toHaveCount(0);
+    await expect(notice.getByRole('img', { name: 'U.S. flag' })).toBeVisible();
+    await expect(signOut).toBeInViewport();
+    const button = await signOut.boundingBox();
+    const message = await notice.locator('p').boundingBox();
+    if (!button || !message) throw new Error('Missing sign out button or prototype notice');
+    expect(button.x + button.width).toBe(width - inset);
+    expect(Math.abs(message.x + message.width / 2 - width / 2)).toBeLessThan(1);
+    await capture(page, 'home-sample-' + width);
+  }
+  await signOutFromHome(page);
+  expect(posts).toEqual(['/api/auth/demo', '/api/auth/logout']);
+  await page.goto('/');
   await expect(page).toHaveURL('/login');
-  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
-  expect((await page.request.get('/api/agencies')).status()).toBe(401);
+});
+
+test('Home adapts the cards and keeps the tagline clear on short windows and phones', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  const heading = page.getByRole('heading', { name: 'USA Goals' });
+  await expect(heading).toBeVisible();
+  expect(await heading.ariaSnapshot()).toBe('- heading "USA Goals" [level=1]');
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const { width, height, columns, allowScroll, stacked } of [
+    { width: 1440, height: 960, columns: 3 },
+    { width: 1440, height: 600, columns: 3 },
+    { width: 909, height: 628, columns: 3 },
+    { width: 844, height: 390, columns: 3 },
+    { width: 568, height: 320, columns: 3, allowScroll: true },
+    { width: 540, height: 548, columns: 1 },
+    { width: 640, height: 960, columns: 1 },
+    { width: 639, height: 960, columns: 1, stacked: true },
+    { width: 500, height: 890, columns: 1, stacked: true },
+    { width: 390, height: 844, columns: 1, stacked: true },
+    { width: 375, height: 667, columns: 1, stacked: true },
+    { width: 320, height: 568, columns: 1, allowScroll: true },
+  ]) {
+    await test.step(`${width} × ${height}`, async () => {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('.home-mobile-art')).toHaveCount(width < 640 ? 1 : 0);
+      const layout = await page.locator('.homepage').evaluate((home) => {
+        const bounds = (selector: string) => home.querySelector(selector)!.getBoundingClientRect();
+        const heading = home.querySelector('h1')!;
+        const title = heading.getBoundingClientRect();
+        // The row's negative margin removes the space above Manuka's capitals.
+        const row = home.querySelector('.home-wordmark-row')!;
+        const inkTop = title.top - Math.min(0, parseFloat(getComputedStyle(row).marginTop));
+        const [usa, goals] = heading.querySelectorAll('[data-word]');
+        const outlines = [heading, usa, goals].map((element) =>
+          getComputedStyle(element, '::after'),
+        );
+        const tagline = home.querySelector('.home-tagline')!;
+        const taglineBox = tagline.getBoundingClientRect();
+        const taglineStyle = getComputedStyle(tagline);
+        const grid = bounds('.home-actions');
+        const artwork = [...home.querySelectorAll('img')].map((img) => img.getBoundingClientRect());
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          height: document.documentElement.scrollHeight,
+          gapAbove: inkTop - bounds('header button').bottom,
+          gapBelow: bounds('.home-hero').bottom - taglineBox.bottom,
+          taglineLines: Math.round(taglineBox.height / parseFloat(taglineStyle.lineHeight)),
+          taglineSize: parseFloat(taglineStyle.fontSize),
+          rowHeight: grid.height,
+          cards: [...home.querySelectorAll('.home-action')].map((card) => {
+            const box = card.getBoundingClientRect();
+            const copy = card.querySelector('.home-action-description')!.getBoundingClientRect();
+            return { x: box.x, y: box.y, bottomPadding: box.bottom - copy.bottom };
+          }),
+          // The moving artwork should meet the letter outline, even in the narrow layout.
+          titleBackground: getComputedStyle(heading).backgroundColor,
+          outlineCount: outlines.filter(
+            (style) => style.content !== 'none' && parseFloat(style.webkitTextStrokeWidth) > 0,
+          ).length,
+          usa: usa.getBoundingClientRect().toJSON(),
+          goals: goals.getBoundingClientRect().toJSON(),
+          // With reduced motion, every visible illustration should fit beside the title.
+          artCount: artwork.filter((box) => box.width > 0).length,
+          artCenters: artwork.map((box) => box.y + box.height / 2),
+          artClear: artwork.every((box) => box.right <= title.left || box.left >= title.right),
+        };
+      });
+      expect(layout.overflow).toBe(0);
+      expect(layout.gapBelow).toBeGreaterThanOrEqual(19);
+      if (width < 640) expect(Math.abs(2 * layout.gapAbove - layout.gapBelow)).toBeLessThan(1);
+      expect(layout.taglineLines).toBe(1);
+      expect(layout.cards).toHaveLength(3);
+      expect(layout.cards.every((card) => card.bottomPadding >= 9)).toBe(true);
+      expect(layout.titleBackground).toBe('rgba(0, 0, 0, 0)');
+      expect(layout.outlineCount).toBe(stacked ? 2 : 1);
+      const { usa, goals } = layout;
+      if (stacked) {
+        const [top, , middle, , bottom] = layout.artCenters;
+        expect(Math.abs(bottom - (goals.y + goals.height * 0.445))).toBeLessThan(1);
+        expect(Math.abs(middle - (top + bottom) / 2)).toBeLessThan(1);
+        expect(layout.taglineSize).toBeGreaterThanOrEqual(20);
+        expect(usa.top + usa.height * 0.95).toBeLessThan(goals.top);
+        expect(usa.height).toBeGreaterThan(goals.height);
+        expect(Math.abs(usa.width - goals.width)).toBeLessThan(1);
+      } else {
+        expect(usa.top).toBe(goals.top);
+        expect(usa.right).toBeLessThan(goals.left);
+      }
+      expect(layout.artCount).toBe(width < 640 ? 6 : width >= 768 ? 4 : 2);
+      expect(layout.artClear).toBe(true);
+      const [first, second, third] = layout.cards;
+      if (columns === 3) {
+        expect([second.y, third.y]).toEqual([first.y, first.y]);
+        if (!allowScroll) expect(layout.rowHeight).toBeLessThanOrEqual(height * 0.36);
+      } else {
+        expect([second.x, third.x]).toEqual([first.x, first.x]);
+        expect(first.y).toBeLessThan(second.y);
+        expect(second.y).toBeLessThan(third.y);
+      }
+      // System fallback fonts on the narrowest phones can require an extra line.
+      if (!allowScroll) expect(layout.height).toBe(height);
+    });
+  }
+  await signOutFromHome(page);
+});
+
+test('Home passes each mobile illustration through three rows and back to the start', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 500, height: 884 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/login');
+  await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  const items = page.locator('.home-mobile-art-item');
+  await expect(items.first()).toBeAttached();
+
+  // Seek the actual CSS animation so the test covers a full lap without a timer.
+  const route = await items.first().evaluate((item) => {
+    const animation = item.getAnimations()[0];
+    animation.pause();
+    const { duration, delay } = animation.effect!.getComputedTiming();
+    const track = item.parentElement!.getBoundingClientRect();
+    const position = (lap: number) => {
+      animation.currentTime = (1 + lap) * Number(duration) + delay;
+      const box = item.getBoundingClientRect();
+      return {
+        row: Math.round((box.top - track.top) / box.height),
+        x: box.left,
+        outside:
+          box.right <= track.left + 1 ? 'left' : box.left >= track.right - 1 ? 'right' : null,
+      };
+    };
+    return [0, 1, 2].map((row) => ({
+      start: position((row + 0.2) / 3),
+      end: position((row + 0.8) / 3),
+      exit: position((row + 0.9999) / 3),
+      reentry: position((row + 1.0001) / 3),
+    }));
+  });
+  for (const [row, { start, end, exit, reentry }] of route.entries()) {
+    expect([start.row, end.row, exit.row, reentry.row]).toEqual([row, row, row, (row + 1) % 3]);
+    expect(end.x > start.x).toBe(row !== 1);
+    expect(exit.outside).toBe(row === 1 ? 'left' : 'right');
+    expect(reentry.outside).toBe(row === 0 ? 'right' : 'left');
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(items).toHaveCount(6);
+  await expect(items.first()).toHaveCSS('animation-name', 'none');
+  await page.setViewportSize({ width: 640, height: 884 });
+  await expect(items).toHaveCount(0);
+  await signOutFromHome(page);
+});
+
+test('former preview links return to Home and a failed sign-out can be retried', async ({
+  page,
+}) => {
+  await page.goto('/apps/usa-goals#comments');
+  await expect(page.locator('meta[name="labs-local-inbox"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  for (const path of [
+    '/apps',
+    '/apps/usa-goals#comments',
+    '/usa-goals',
+    '/login?next=%2Fexplore',
+  ]) {
+    await page.goto(path);
+    await expect(page).toHaveURL('/');
+  }
+
+  const button = page.getByRole('button', { name: 'Sign out', exact: true });
+  await page.route(
+    '**/api/auth/logout',
+    async (route) => {
+      await expect(page.getByRole('button', { name: 'Signing out…' })).toBeDisabled();
+      await route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+    },
+    { times: 1 },
+  );
+  await button.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Couldn’t sign out');
+  await expect(button).toBeEnabled();
+  await expect(page).toHaveURL('/');
+  await signOutFromHome(page);
 });
 
 test('create a local reader account and sign back in with Remember me', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/login?reader=1');
   await signIn(page, true);
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'USA Goals' })).toBeVisible();
   await capture(page, 'home-desktop');
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL('/login');
+  await signOutFromHome(page);
+});
+
+test('a reader can resume Explore and return Home to sign out without catalog data', async ({
+  page,
+}) => {
+  const destination = '/explore?type=goals#results';
+  await page.route('**/api/search/catalog**', (route) =>
+    route.fulfill({ status: 503, json: { detail: 'Catalog unavailable' } }),
+  );
+  await page.goto(destination);
+  await signIn(page);
+  await expect(page).toHaveURL(destination);
+  await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await signOutFromHome(page);
 });
 
 test('explore the catalog as a reader', async ({ page }) => {
@@ -429,9 +649,8 @@ test('explore the catalog as a reader', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Office of Personnel Management/ })).toBeVisible();
   await page.getByRole('tab', { name: 'Documents' }).click();
   await expect(page.getByRole('table')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL('/login');
-  expect((await page.request.get('/api/agencies')).status()).toBe(401);
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+  await signOutFromHome(page);
 });
 
 test.describe('Explore with animations enabled', () => {
@@ -500,6 +719,6 @@ test('published themes, PMA dashboard, reference and agency press coverage', asy
   await expect(page.getByPlaceholder('Search press releases', { exact: true })).toBeVisible();
   await page.goto('/extraction/1632');
   await expect(page.getByText('A verified PDF is unavailable for this edition.')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL('/login');
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+  await signOutFromHome(page);
 });

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Mesh as ArtworkMesh } from "three";
 
 import {
   arrangeArtworkByTheme,
@@ -111,12 +112,92 @@ const ARTWORK = startArtworkOrderAt(
   arrangeArtworkByTheme(artworkAssets),
   "map_territory_large_i01.png"
 );
+const STATIC_PAIRS = [ARTWORK.slice(0, 2), ARTWORK.slice(2, 4)];
+// Eleven slots keep the three rows staggered.
+const MOBILE_ARTWORK = ARTWORK.slice(0, 11);
+const MOBILE_STILL = MOBILE_ARTWORK.slice(0, 6);
+
+function mediaPreference(query: string) {
+  const media = typeof window === "undefined" ? undefined : window.matchMedia?.(query);
+  return {
+    matches: () => media?.matches ?? false,
+    subscribe(update: () => void) {
+      media?.addEventListener("change", update);
+      return () => media?.removeEventListener("change", update);
+    },
+  };
+}
+
+const motionPreference = mediaPreference("(prefers-reduced-motion: reduce)");
+const mobileLayout = mediaPreference("(width < 40rem)");
+
+function preloadImage(source: string): Promise<void> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.addEventListener(
+      "load",
+      () => {
+        void image.decode().catch(() => undefined).then(() => resolve());
+      },
+      { once: true }
+    );
+    image.addEventListener("error", () => resolve(), { once: true });
+    image.src = source;
+  });
+}
+
+export async function preloadArtwork() {
+  const still = motionPreference.matches();
+  if (mobileLayout.matches()) {
+    await Promise.all((still ? MOBILE_STILL : MOBILE_ARTWORK).map(preloadImage));
+    return;
+  }
+  if (still) {
+    await Promise.all(STATIC_PAIRS.flat().map(preloadImage));
+    return;
+  }
+  await Promise.all([import("three"), ...ARTWORK.map(preloadImage)]);
+}
 
 export function ArtworkConveyor() {
+  const mobile = useSyncExternalStore(
+    mobileLayout.subscribe,
+    mobileLayout.matches,
+    mobileLayout.matches
+  );
+  const reducedMotion = useSyncExternalStore(
+    motionPreference.subscribe,
+    motionPreference.matches,
+    motionPreference.matches
+  );
+  if (!mobile) return <DesktopArtworkConveyor reducedMotion={reducedMotion} />;
+
+  const items = reducedMotion ? MOBILE_STILL : MOBILE_ARTWORK;
+  return (
+    <div className="home-mobile-art rise-in [animation-delay:180ms]" aria-hidden="true">
+      {items.map((url, index) => (
+        <div
+          key={url}
+          className="home-mobile-art-item"
+          style={{
+            animationDelay: `calc(var(--lap) * ${-(index + 0.5) / items.length})`,
+          }}
+        >
+          <img src={url} alt="" decoding="async" draggable={false} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DesktopArtworkConveyor({ reducedMotion }: { reducedMotion: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [useFallback, setUseFallback] = useState(false);
+  const showStill = reducedMotion || useFallback;
 
   useEffect(() => {
+    if (showStill) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -154,7 +235,6 @@ export function ArtworkConveyor() {
         const camera = new PerspectiveCamera(10, 1, 1, 5000);
         const geometry = new PlaneGeometry(1, 1);
         const textureLoader = new TextureLoader();
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
         const finePointer = window.matchMedia("(pointer: fine)");
 
         const textures = await Promise.all(
@@ -181,7 +261,7 @@ export function ArtworkConveyor() {
             new ShaderMaterial({
               uniforms: {
                 uTexture: { value: texture },
-                uProgress: { value: reducedMotion.matches ? 1 : 0 },
+                uProgress: { value: 0 },
                 uSeed: { value: 0.173 + index * 0.619 },
                 uDelay: { value: ((index * 7) % 9) * 0.0125 },
               },
@@ -203,10 +283,7 @@ export function ArtworkConveyor() {
         );
         const meshes = Array.from({ length: 2 }, (_, copyIndex) =>
           textures.map((_, itemIndex) => {
-            const mesh = new Mesh(
-              geometry,
-              reducedMotion.matches ? basicMaterials[itemIndex] : shaderMaterials[itemIndex]
-            );
+            const mesh: ArtworkMesh = new Mesh(geometry, shaderMaterials[itemIndex]);
             mesh.userData.copyIndex = copyIndex;
             mesh.userData.itemIndex = itemIndex;
             scene.add(mesh);
@@ -222,15 +299,13 @@ export function ArtworkConveyor() {
         let distance = 0;
         let initialAlignmentPending = true;
         let cameraDistance = 1000;
-        let startedAt = performance.now();
+        const startedAt = performance.now();
         let previousFrameAt = startedAt;
-        let revealSettled = reducedMotion.matches;
+        let revealSettled = false;
         let pointerTargetX = 0;
         let pointerTargetProximity = 0;
         let pointerX = 0;
         let pointerProximity = 0;
-
-        const interactionEnabled = () => finePointer.matches && !reducedMotion.matches;
 
         const resetPointer = () => {
           pointerTargetX = 0;
@@ -238,7 +313,7 @@ export function ArtworkConveyor() {
         };
 
         const handlePointerMove = (event: PointerEvent) => {
-          if (!interactionEnabled()) {
+          if (!finePointer.matches) {
             resetPointer();
             return;
           }
@@ -299,10 +374,11 @@ export function ArtworkConveyor() {
             distance %= groupWidth;
           }
 
+          // Keep the artwork within the letter height even when it grows on hover.
+          const slotHeight = Math.min(slotWidth * 0.75, viewportHeight / (1 + POINTER_ARTWORK_SCALE));
           meshes.forEach((mesh) => {
             const itemIndex = mesh.userData.itemIndex as number;
             const textureImage = textures[itemIndex].image as { width: number; height: number };
-            const slotHeight = slotWidth * 0.75;
             const fit = Math.min(slotWidth / textureImage.width, slotHeight / textureImage.height);
             const baseScaleX = textureImage.width * fit;
             const baseScaleY = textureImage.height * fit;
@@ -328,22 +404,20 @@ export function ArtworkConveyor() {
           const deltaSeconds = Math.min((now - previousFrameAt) / 1000, 0.05);
           const elapsed = now - startedAt;
 
-          if (!reducedMotion.matches) {
-            const rampProgress = Math.min(
-              Math.max((elapsed - CONVEYOR_START_DELAY_MS) / CONVEYOR_RAMP_DURATION_MS, 0),
-              1
-            );
-            const speedMultiplier = 1 - Math.pow(1 - rampProgress, 3);
-            distance =
-              (distance + deltaSeconds * CONVEYOR_SPEED_PX_PER_SECOND * speedMultiplier) % groupWidth;
+          const rampProgress = Math.min(
+            Math.max((elapsed - CONVEYOR_START_DELAY_MS) / CONVEYOR_RAMP_DURATION_MS, 0),
+            1
+          );
+          const speedMultiplier = 1 - Math.pow(1 - rampProgress, 3);
+          const speed = CONVEYOR_SPEED_PX_PER_SECOND * Math.min(1, slotWidth / 100);
+          distance = (distance + deltaSeconds * speed * speedMultiplier) % groupWidth;
 
-            if (!revealSettled) {
-              const revealProgress = Math.min(elapsed / WATERCOLOR_REVEAL_DURATION_MS, 1);
-              shaderMaterials.forEach((material) => {
-                material.uniforms.uProgress.value = revealProgress;
-              });
-              if (revealProgress >= 1) settleReveal();
-            }
+          if (!revealSettled) {
+            const revealProgress = Math.min(elapsed / WATERCOLOR_REVEAL_DURATION_MS, 1);
+            shaderMaterials.forEach((material) => {
+              material.uniforms.uProgress.value = revealProgress;
+            });
+            if (revealProgress >= 1) settleReveal();
           }
 
           updateMeshPositions();
@@ -375,7 +449,7 @@ export function ArtworkConveyor() {
 
           meshes.forEach((mesh) => {
             const influence = mesh === hoveredMesh ? hoverInfluence : 0;
-            const targetScale = interactionEnabled()
+            const targetScale = finePointer.matches
               ? 1 + influence * POINTER_ARTWORK_SCALE
               : 1;
             const pointerScale =
@@ -395,21 +469,8 @@ export function ArtworkConveyor() {
           frameId = window.requestAnimationFrame(render);
         };
 
-        const handleMotionPreference = () => {
-          distance = 0;
-          startedAt = performance.now();
-          previousFrameAt = startedAt;
-          resetPointer();
-          if (reducedMotion.matches) {
-            pointerX = 0;
-            pointerProximity = 0;
-            settleReveal();
-          }
-        };
-
         const resizeObserver = new ResizeObserver(resize);
         resizeObserver.observe(canvas);
-        reducedMotion.addEventListener("change", handleMotionPreference);
         window.addEventListener("pointermove", handlePointerMove, { passive: true });
         window.addEventListener("pointerout", handlePointerOut);
         window.addEventListener("blur", resetPointer);
@@ -419,7 +480,6 @@ export function ArtworkConveyor() {
         cleanupScene = () => {
           window.cancelAnimationFrame(frameId);
           resizeObserver.disconnect();
-          reducedMotion.removeEventListener("change", handleMotionPreference);
           window.removeEventListener("pointermove", handlePointerMove);
           window.removeEventListener("pointerout", handlePointerOut);
           window.removeEventListener("blur", resetPointer);
@@ -443,31 +503,37 @@ export function ArtworkConveyor() {
       window.cancelAnimationFrame(frameId);
       cleanupScene?.();
     };
-  }, []);
+  }, [showStill]);
 
   return (
     <div
-      className="absolute inset-x-0 top-1/2 h-[clamp(6rem,8vw,8rem)] -translate-y-1/2 overflow-hidden"
+      className="absolute inset-x-0 top-1/2 h-[clamp(6rem,8vw,8rem)] max-h-[80%] -translate-y-1/2 overflow-hidden"
       aria-hidden="true"
     >
-      <canvas
-        ref={canvasRef}
-        className={useFallback ? "hidden" : "block h-full w-full"}
-        data-watercolor-conveyor
-        data-depth-responsive
-      />
-      <div
-        className={`${useFallback ? "flex" : "hidden"} h-full w-max items-center gap-[clamp(2rem,5vw,6rem)]`}
-      >
-        {ARTWORK.map((artworkUrl) => (
-          <span
-            key={artworkUrl}
-            className="block aspect-[4/3] w-[clamp(6.25rem,8.5vw,8.5rem)] shrink-0"
-          >
-            <img src={artworkUrl} alt="" decoding="async" className="h-full w-full object-contain" />
-          </span>
-        ))}
-      </div>
+      {showStill ? (
+        <div className="flex h-full items-center justify-between">
+          {STATIC_PAIRS.map((pair) => (
+            <div key={pair[0]} className="flex h-full w-1/5 items-center justify-around sm:w-1/4">
+              {pair.map((url) => (
+                <img
+                  key={url}
+                  src={url}
+                  alt=""
+                  decoding="async"
+                  className="aspect-[4/3] max-h-full w-[14vw] max-w-[8.5rem] object-contain last:hidden md:w-[10vw] md:last:block"
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full"
+          data-watercolor-conveyor
+          data-depth-responsive
+        />
+      )}
     </div>
   );
 }

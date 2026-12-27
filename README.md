@@ -73,14 +73,14 @@ pnpm dev
 
 - `auth:start` starts local Supabase and Mailpit and provisions the local dummy admin. It fills in the local Auth settings. If it fails, check Docker Desktop and ports 54321, 54322 and 54324. Avoid running a second copy of this stack.
 - `catalog verify` reads the shared release. The initial release has **44 agencies, 48 documents and 47 PDFs**. The check reads database counts only. If authentication fails, repeat the CLI sign-in above. Skip database initialization, seeding, publishing and rollback when moving computers.
-- Open [USA Goals Labs](http://127.0.0.1:3000/login) and choose **Log in**. During local development, this opens the team administrator account and ignores anything entered in the form. On Home, open **Team administrator** to check the Performance Management team at the General Services Administration. This demo has read-only catalog access and no membership management privileges.
-- Open **Explore** and view a plan PDF. Choose **Sign out** in the team menu. For a fuller check, run `pnpm test:api` in another terminal from the project root while the server is running. It creates a fictional local reader and checks all 35 reads, including a PDF and signed-out access.
+- Open [USA Goals](http://127.0.0.1:3000/login) and choose **Log in** with both fields empty to try the local sample account. It always opens USA Goals Home, even when you started from a saved plan or search. This demo has read-only catalog access and no membership management privileges.
+- Open **Explore** and view a plan PDF. To sign out, return to **Home** from the Explore navigation menu and choose **Sign out** at the top right. For a fuller check, run `pnpm test:api` in another terminal from the project root while the server is running. It creates a fictional local reader and checks all 35 reads, including a PDF and signed-out access.
 
 ### Try a reader account
 
 Use **Create an account** with a fictional address such as `reader@example.gov`. Choose **Send code**, then **Open test inbox**. Enter the newest six-digit code for that address from [Mailpit](http://127.0.0.1:54324) and choose a test password. If you previously signed in with an email code, use **Forgot password?** to set your first password.
 
-On later visits, use [reader login](http://127.0.0.1:3000/login?reader=1) to sign in with your email and password. **Remember me** keeps the session cookie for 30 days and renews it when the session refreshes. Leaving it unchecked uses a browser session cookie.
+On later visits, enter your email and password to return to the USA Goals page you requested. The [reader login](http://127.0.0.1:3000/login?reader=1) also disables the empty-form sample shortcut. **Remember me** keeps the session cookie for 30 days and renews it when the session refreshes. Leaving it unchecked uses a browser session cookie.
 
 Local Supabase captures email on this machine. Anyone with access to the local inbox can see the codes. Use fictional accounts and test passwords only. Codes expire after ten minutes. This flow does not verify federal employment. Stop the application with Ctrl+C and the local auth services with `pnpm auth:stop`.
 
@@ -122,7 +122,7 @@ For future hosted email delivery, configure a separate Supabase project, enable 
 | `pnpm verify` | Workspace lint, types, unit tests and production builds |
 | `pnpm test:catalog` | Staged import, stable IDs, incomplete import rejection and rollback on temporary local Postgres |
 | `pnpm test:api` | All 35 reads, using a local account on the running gateway and Mailpit |
-| `pnpm test:e2e` | Desktop and mobile sign-in, team administrator context, sign-out, deep links, session loss and browsing |
+| `pnpm test:e2e` | Desktop and mobile sign-in, sample account Home, sign-out and retry, deep links, session loss and browsing |
 | `pnpm test:e2e:prototype` | Earlier feed prototype |
 | `pnpm start` | Serve a completed build on the local interface after stopping the dev server |
 

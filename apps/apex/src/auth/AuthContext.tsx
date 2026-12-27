@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await requestLogout();
-    window.location.assign("/login");
+    window.location.replace("/login");
   }, []);
 
   const value = useMemo(

@@ -66,6 +66,348 @@
 }
 
 @layer components {
+  .home-nav {
+    padding-block: clamp(0.5rem, 4svh - 0.875rem, 1rem);
+  }
+
+  .home-hero {
+    padding-top: clamp(0.5rem, 5svh - 1.25rem, 2rem);
+    padding-bottom: clamp(1.25rem, 3.5svh, 2rem);
+  }
+
+  .home-wordmark-row {
+    margin-block: 0.5rem;
+    font-size: clamp(4rem, min(24vw, 17svh), 7rem);
+  }
+
+  .home-wordmark {
+    display: flex;
+    column-gap: 0.0865em; /* Manuka's word space at the current tracking. */
+    padding-bottom: 0.08em;
+  }
+
+  .home-wordmark-part {
+    position: relative;
+    overflow-y: clip;
+  }
+
+  /* Keep artwork out of the wordmark while following the final S. */
+  .home-wordmark::before {
+    --s-notch: 0.334em;
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0.1em;
+    background: hsl(var(--background));
+    clip-path: polygon(
+      0 0, var(--upper-right, 100% 0), 100% var(--s-notch),
+      calc(100% - 0.09em) var(--s-notch),
+      100% calc(var(--s-notch) + 0.126em), 100% 100%, 0 100%
+    );
+  }
+
+  /* A stationary outline follows the actual glyphs during and after the reveal. */
+  .home-wordmark::after,
+  .home-wordmark-part::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow-y: clip;
+    color: hsl(var(--background));
+    -webkit-text-stroke: clamp(0.25rem, 0.031em, 0.625rem) currentColor;
+  }
+
+  .home-wordmark::after {
+    content: attr(aria-label);
+    content: attr(aria-label) / "";
+  }
+
+  .home-tagline {
+    font-size: clamp(1.125rem, min(1.8vw, 4svh), 1.875rem);
+  }
+
+  /* Split the space around the lettering 1:2, including any spare height. */
+  @media (width < 40rem) {
+    .home-nav {
+      padding-bottom: 0;
+    }
+
+    .home-hero {
+      --hero-gap: clamp(1.25rem, 8svh - 1.375rem, 3.25rem);
+      padding-block: calc(var(--hero-gap) / 2) var(--hero-gap);
+    }
+
+    .home-hero::before,
+    .home-hero::after {
+      content: "";
+      flex: 1 0 0;
+    }
+
+    .home-hero::after {
+      flex-grow: 2;
+    }
+
+    .home-wordmark-row {
+      margin-top: -0.04em; /* Manuka's space above the capitals. */
+    }
+  }
+
+  /* On short screens the title stays on one line. Give the artwork
+     the space freed above the title and keep it clear of the tagline. */
+  @media (width < 40rem) and (height < 40rem) {
+    .home-wordmark-row {
+      flex-grow: 1;
+    }
+
+    .home-wordmark {
+      padding-bottom: calc(0.08em + var(--hero-gap) / 2);
+    }
+  }
+
+  /* On portrait phones, size the lettering from the space above the cards. */
+  @media (width < 40rem) and (height >= 40rem) {
+    .home-hero {
+      container: home-hero / size;
+      min-height: 11rem;
+    }
+  }
+
+  @container home-hero (min-height: 9rem) {
+    .home-wordmark-row {
+      font-size: min(40cqw, 45.5cqh - 1.125rem, 14rem);
+      margin-top: -0.065em; /* The first line is scaled up to match GOALS. */
+    }
+
+    .home-wordmark {
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .home-wordmark::before {
+      /* Follow the sloping edge of the A above the final S. */
+      --upper-right: calc(100% - 0.075em) 0, 100% 0.55em;
+      --s-notch: calc(100% - 0.566em);
+      inset-inline: 0.115em;
+    }
+
+    /* Each line needs its own outline as the artwork passes behind it. */
+    .home-wordmark::after {
+      content: none;
+    }
+
+    .home-wordmark-part::after {
+      content: attr(data-word) / "";
+    }
+
+    /* At this tracking, Manuka's ink widths are 0.916em and 1.460em.
+       Scale USA to match GOALS and center the ink within each line. */
+    .home-wordmark-part:first-child {
+      font-size: 1.594em;
+      letter-spacing: -0.0075em;
+      right: 0.0115em;
+    }
+
+    .home-wordmark-part:first-child::after {
+      -webkit-text-stroke-width: clamp(0.25rem, 0.0195em, 0.625rem);
+    }
+
+    .home-wordmark-part:last-child {
+      margin-top: -0.025em;
+      right: 0.006em;
+    }
+
+    .home-tagline {
+      font-size: clamp(1.25rem, min(5.75cqw, 3svh), 1.75rem);
+    }
+  }
+
+  .home-mobile-art {
+    --lap: 36s;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: inline-size;
+    pointer-events: none;
+  }
+
+  .home-mobile-art-item {
+    position: absolute;
+    inset: 0 auto auto 0;
+    display: flex;
+    align-items: center;
+    width: 20%;
+    height: calc(100% / 3);
+    animation: home-art-loop var(--lap) cubic-bezier(0.32, 0.3, 0.68, 0.7) infinite;
+  }
+
+  .home-mobile-art-item img {
+    width: 100%;
+    height: 90%;
+    object-fit: contain;
+    transform: scale(0.61);
+  }
+
+  @container home-hero (min-height: 9rem) {
+    .home-mobile-art {
+      /* Center the rows at 19.5%, 47.5% and 75.5%. */
+      inset-block: 5.5% 10.5%;
+    }
+
+    .home-mobile-art-item img {
+      /* Preserve the original image height with 28% row spacing. */
+      height: calc(100% * 30 / 28);
+    }
+  }
+
+  /* Switch rows fully outside the viewport. */
+  @keyframes home-art-loop {
+    0%      { transform: translate3d(-100%, 0, 0); }
+    33.333% { transform: translate3d(100cqw, 0, 0); }
+    33.334% { transform: translate3d(100cqw, 100%, 0); }
+    66.666% { transform: translate3d(-100%, 100%, 0); }
+    66.667% { transform: translate3d(-100%, 200%, 0); }
+    100%    { transform: translate3d(100cqw, 200%, 0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-mobile-art {
+      inset-inline: 2.5%;
+      display: grid;
+      grid-template-columns: 18% 18%;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      justify-content: space-between;
+    }
+
+    .home-mobile-art-item {
+      position: static;
+      width: 100%;
+      height: 100%;
+      animation: none;
+    }
+  }
+
+  .home-actions > div {
+    padding: 0.5rem;
+  }
+
+  .home-actions > div + div {
+    border-top-width: 1px;
+  }
+
+  .home-action {
+    text-align: left;
+    gap: clamp(0.75rem, 4vw, 1.25rem);
+    padding: clamp(0.625rem, 5.5svh - 1.25rem, 1.5rem) clamp(0.75rem, 5vw, 2rem);
+  }
+
+  .home-action-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .home-action-title {
+    font-size: clamp(1.25rem, min(5.75vw, 3.25svh), 1.375rem);
+    line-height: 1.2;
+  }
+
+  .home-action-description {
+    margin-top: 0.25rem;
+    font-size: clamp(0.875rem, 4vw, 0.9375rem);
+    line-height: 1.25rem;
+    text-wrap: pretty;
+  }
+
+  @media (width < 40rem) {
+    .home-action {
+      padding-block: clamp(0.625rem, 4.5svh - 1rem, 1.25rem);
+    }
+  }
+
+  /* A landscape phone also has room for three columns. */
+  @media (min-width: 48rem), (min-width: 35rem) and (max-height: 30rem) {
+    .home-actions {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .home-actions > div {
+      padding-bottom: 0;
+    }
+
+    .home-actions > div + div {
+      border-top-width: 0;
+      border-left-width: 1px;
+    }
+
+    .home-action {
+      text-align: center;
+    }
+
+    .home-action-description {
+      text-wrap: balance;
+    }
+  }
+
+  @media (min-width: 48rem) and (height > 30rem) {
+    .home-wordmark-row {
+      font-size: clamp(6rem, min(18vw, 34svh), 18rem);
+    }
+
+    .home-tagline {
+      margin-top: clamp(0.5rem, 1vw, 1rem);
+    }
+
+    /* Leave room for the hero on short windows, and grow if the copy wraps. */
+    .home-actions {
+      min-height: clamp(10rem, 32svh, 19rem);
+    }
+
+    .home-action {
+      flex-direction: column;
+      gap: clamp(0.5rem, 2svh - 0.125rem, 1rem);
+      padding: clamp(1rem, 4svh, 1.75rem) clamp(1rem, 2vw, 1.25rem) 1rem;
+    }
+
+    .home-action-icon {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+
+    .home-action-title {
+      font-size: 1.375rem;
+      line-height: 1.875rem;
+    }
+
+    .home-action-description {
+      max-width: 36ch;
+      line-height: 1.375rem;
+    }
+  }
+
+  /* Pair the icon with its heading when vertical room is especially limited. */
+  @media (min-width: 35rem) and (max-height: 30rem) {
+    .home-wordmark-row {
+      font-size: clamp(4.75rem, min(18vw, 25svh), 8rem);
+    }
+
+    .home-action {
+      flex-wrap: wrap;
+      align-content: flex-start;
+      justify-content: center;
+      gap: 0.375rem 0.5rem;
+      padding: 0.625rem clamp(0.5rem, 5vw - 1.5rem, 0.75rem);
+    }
+
+    .home-action-copy {
+      display: contents;
+    }
+
+    .home-action-description {
+      flex-basis: 100%;
+      margin-top: 0;
+      font-size: 0.875rem;
+    }
+  }
+
   .login-form-panel {
     /* Grow from the compact layout at 480px tall to full size at 560px. */
     --login-extra: clamp(0rem, 5dvh - 1.5rem, 0.25rem);
@@ -74,18 +416,18 @@
 
   /* Keep the centered form clear of the corner mark on short screens. */
   .login-form-panel::before {
-    min-height: calc(2.75rem + var(--login-extra));
+    min-height: calc(3.25rem - var(--login-extra));
   }
 
   .login-logo {
-    width: clamp(2.5rem, 10dvh - 0.5rem, 3rem);
+    width: 3.5rem;
     /* Crop the SVG's transparent vertical padding to align the visible letters. */
     aspect-ratio: 61.5 / 24.164;
     mask: url("./assets/usa-logo-semi-compact.svg") center / cover no-repeat;
   }
 
   .login-wordmark {
-    font-size: min(38cqi, clamp(4rem, 30dvh - 5rem, 9rem));
+    font-size: min(32cqi, clamp(3.375rem, 25dvh - 4rem, 7.5rem));
     margin-bottom: calc(0.25rem + 2 * var(--login-extra));
   }
 
@@ -185,8 +527,8 @@
     overflow-y: scroll;
   }
 
-  /* Let the login banner and map reach the window edge when the page fits. */
-  body:has(.login-form-panel) {
+  /* Let full-width banners reach the window edge when the page fits. */
+  body:has(.login-form-panel, .homepage) {
     overflow-y: auto;
   }
 
