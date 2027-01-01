@@ -3,6 +3,7 @@ import {
   LayoutGrid,
   LogOut,
   Megaphone,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -10,6 +11,7 @@ import { Link } from "react-router-dom";
 
 import { useAuth } from "@/auth/AuthContext";
 import { ArtworkConveyor, preloadArtwork } from "@/components/home/ArtworkConveyor";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { PageLoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -88,7 +90,7 @@ const cardClass =
   "home-action group flex w-full items-center bg-muted/60 text-foreground transition-colors duration-200 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background";
 
 function HomepageNav() {
-  const { authenticationEnabled, logout } = useAuth();
+  const { authenticationEnabled, displayName, initials, team, logout } = useAuth();
   const [signOutState, setSignOutState] = useState<"idle" | "pending" | "failed">("idle");
   const pending = signOutState === "pending";
 
@@ -105,6 +107,24 @@ function HomepageNav() {
   return (
     <header className="home-nav bg-background" aria-label="Homepage navigation">
       <div className="flex items-center justify-end gap-3 px-6 sm:px-10">
+        {authenticationEnabled && (
+          <div className="mr-auto flex min-w-0 items-center gap-3">
+            <Avatar className="border border-input p-0.5" aria-hidden="true">
+              <AvatarFallback className="bg-gold font-cond text-base font-semibold leading-none text-foreground">
+                {initials || <UserRound className="size-5" />}
+              </AvatarFallback>
+            </Avatar>
+            <div className="sr-only sm:not-sr-only sm:min-w-0">
+              <p className="truncate text-sm font-semibold leading-5">
+                <span className="sr-only">Signed in as </span>
+                {displayName || "Account"}
+              </p>
+              <p className="text-xs leading-4 text-muted-foreground">
+                {team?.role === "team_admin" ? "Team Administrator" : "Reader"}
+              </p>
+            </div>
+          </div>
+        )}
         {signOutState === "failed" && (
           <p role="alert" className="text-sm text-red-900">
             Couldn’t sign out. Try again.
@@ -225,7 +245,7 @@ export default function Home() {
             </h1>
           </div>
           <p className="home-tagline rise-in px-4 font-schoolbook italic leading-[1.15] tracking-[-0.05em] text-foreground [animation-delay:180ms]">
-            The Great Experiment at work.
+            The Great Experiment at work
           </p>
         </div>
         <div className="rise-in border-t border-taupe-400/70 [animation-delay:260ms]">

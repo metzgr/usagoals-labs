@@ -5,7 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import Home from "@/pages/Home";
 
 vi.mock("@/auth/AuthContext", () => ({
-  useAuth: () => ({ authenticationEnabled: true, logout: vi.fn() }),
+  useAuth: () => ({
+    authenticationEnabled: true,
+    displayName: "Ivan Metzger",
+    initials: "IM",
+    team: { role: "team_admin" },
+    logout: vi.fn(),
+  }),
 }));
 
 describe("Home", () => {
@@ -17,7 +23,9 @@ describe("Home", () => {
     );
 
     expect(html).toContain('aria-label="Homepage navigation"');
-    expect(html).toContain("flex items-center justify-end");
+    expect(html).toContain("Ivan Metzger");
+    expect(html).toContain("Team Administrator");
+    expect(html).toContain(">IM<");
     expect(html).not.toContain('aria-label="USA"');
     expect(html).toContain(">Sign out<");
     expect(html).toContain("lucide-log-out");
@@ -34,7 +42,7 @@ describe("Home", () => {
     expect(html.match(/title-reveal block/g)).toHaveLength(2);
     expect(html).not.toContain("linear-gradient(to_right");
     expect(html).toContain("font-schoolbook");
-    expect(html).toContain("The Great Experiment at work.");
+    expect(html).toContain("The Great Experiment at work");
     expect(html).toContain('href="/explore"');
     expect(html.match(/class="home-action /g)).toHaveLength(3);
     expect(html).not.toContain("w-screen");
@@ -64,7 +72,7 @@ describe("Home", () => {
     expect(html).not.toContain("adipiscing elit.");
     expect(html).not.toContain("dolore magna aliqua.");
     expect(html).not.toContain("ullamco laboris.");
-    expect(html.match(/text-muted-foreground/g)).toHaveLength(3);
+    expect(html.match(/text-muted-foreground/g)).toHaveLength(4);
     expect(html.match(/disabled=""/g)).toHaveLength(2);
   });
 });

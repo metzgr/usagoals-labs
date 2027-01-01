@@ -388,6 +388,10 @@ test('one click opens USA Goals Home for the sample account, even from a plan li
   await expect(page.getByRole('link', { name: 'Review' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Team administrator' })).toHaveCount(0);
   const notice = page.getByLabel('Prototype notice');
+  const nav = page.getByLabel('Homepage navigation');
+  const avatar = nav.getByText('IM', { exact: true });
+  const frame = avatar.locator('..');
+  const identity = nav.getByText('Team Administrator', { exact: true });
   const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
   for (const [width, height, inset] of [
     [1440, 960, 40],
@@ -397,10 +401,22 @@ test('one click opens USA Goals Home for the sample account, even from a plan li
     await expect(notice.getByRole('button')).toHaveCount(0);
     await expect(notice.getByRole('img', { name: 'U.S. flag' })).toBeVisible();
     await expect(signOut).toBeInViewport();
+    await expect(avatar).toBeInViewport();
+    await expect(nav.getByText('Ivan Metzger')).toBeAttached();
+    const roleBox = await identity.boundingBox();
+    if (width >= 640) expect(roleBox!.width).toBeGreaterThan(40);
+    else expect(roleBox!.width).toBeLessThanOrEqual(1);
+    await expect(avatar).toHaveCSS('font-family', /franklin-gothic-condensed/);
+    await expect(avatar).toHaveCSS('font-weight', '600');
+    await expect(avatar).toHaveCSS('background-color', 'rgb(201, 174, 98)');
+    await expect(frame).toHaveCSS('border-color', await signOut.evaluate((el) => getComputedStyle(el).borderColor));
+    const circle = await frame.boundingBox();
     const button = await signOut.boundingBox();
     const message = await notice.locator('p').boundingBox();
     if (!button || !message) throw new Error('Missing sign out button or prototype notice');
     expect(button.x + button.width).toBe(width - inset);
+    expect(circle?.x).toBe(inset);
+    expect(circle!.y + circle!.height / 2).toBe(button.y + button.height / 2);
     expect(Math.abs(message.x + message.width / 2 - width / 2)).toBeLessThan(1);
     await capture(page, 'home-sample-' + width);
   }
@@ -424,6 +440,11 @@ test('Home adapts the cards and keeps the tagline clear on short windows and pho
   for (const { width, height, columns, allowScroll, stacked } of [
     { width: 1440, height: 960, columns: 3 },
     { width: 1440, height: 600, columns: 3 },
+    { width: 931, height: 858, columns: 3 },
+    { width: 849, height: 837, columns: 3 },
+    { width: 768, height: 837, columns: 3 },
+    { width: 767, height: 837, columns: 1 },
+    { width: 718, height: 837, columns: 1 },
     { width: 909, height: 628, columns: 3 },
     { width: 844, height: 390, columns: 3 },
     { width: 568, height: 320, columns: 3, allowScroll: true },
@@ -461,6 +482,7 @@ test('Home adapts the cards and keeps the tagline clear on short windows and pho
           gapBelow: bounds('.home-hero').bottom - taglineBox.bottom,
           taglineLines: Math.round(taglineBox.height / parseFloat(taglineStyle.lineHeight)),
           taglineSize: parseFloat(taglineStyle.fontSize),
+          titleWidth: title.width,
           rowHeight: grid.height,
           cards: [...home.querySelectorAll('.home-action')].map((card) => {
             const box = card.getBoundingClientRect();
@@ -484,6 +506,11 @@ test('Home adapts the cards and keeps the tagline clear on short windows and pho
       expect(layout.gapBelow).toBeGreaterThanOrEqual(19);
       if (width < 640) expect(Math.abs(2 * layout.gapAbove - layout.gapBelow)).toBeLessThan(1);
       expect(layout.taglineLines).toBe(1);
+      if (width >= 640 && width <= 960 && height >= 800) {
+        expect(layout.titleWidth).toBeGreaterThan(width * 0.5);
+        expect(layout.taglineSize).toBeGreaterThanOrEqual(width * 0.029);
+      }
+      if (width >= 768 && height > 480) expect(layout.taglineSize).toBeGreaterThanOrEqual(24);
       expect(layout.cards).toHaveLength(3);
       expect(layout.cards.every((card) => card.bottomPadding >= 9)).toBe(true);
       expect(layout.titleBackground).toBe('rgba(0, 0, 0, 0)');
@@ -620,6 +647,7 @@ test('a reader can resume Explore and return Home to sign out without catalog da
   await page.goto(destination);
   await signIn(page);
   await expect(page).toHaveURL(destination);
+  await expect(page.getByText('Signed in as', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Open navigation menu' }).click();
   await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Home', exact: true }).click();

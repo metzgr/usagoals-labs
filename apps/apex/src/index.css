@@ -347,12 +347,30 @@
     }
   }
 
-  @media (min-width: 48rem) and (height > 30rem) {
+  /* Let the single-line lockup fill tall, narrow windows. The extra size
+     tapers off on short screens and as desktop typography catches up. */
+  @media (min-width: 40rem) and (height > 30rem) {
+    .home-hero {
+      --wordmark-fit: min(21vw, 32svh - 5rem, 13.5rem);
+      --tagline-fit: min(3.25vw, 4svh, 1.75rem);
+    }
+
     .home-wordmark-row {
-      font-size: clamp(6rem, min(18vw, 34svh), 18rem);
+      font-size: max(var(--wordmark-fit), clamp(4rem, 17svh, 7rem));
     }
 
     .home-tagline {
+      font-size: max(var(--tagline-fit), 1.125rem);
+    }
+  }
+
+  @media (min-width: 48rem) and (height > 30rem) {
+    .home-wordmark-row {
+      font-size: max(var(--wordmark-fit), clamp(6rem, min(18vw, 34svh), 18rem));
+    }
+
+    .home-tagline {
+      font-size: max(var(--tagline-fit), clamp(1.5rem, min(2.15vw, 4svh), 1.875rem));
       margin-top: clamp(0.5rem, 1vw, 1rem);
     }
 

@@ -97,6 +97,8 @@ describe('local team administrator', () => {
       const result = await authRoute(new Request(me, { headers }));
       expect(await result.json()).toEqual({
         ...normal,
+        displayName: 'Ivan Metzger',
+        initials: 'IM',
         team: {
           role: 'team_admin',
           organization: 'General Services Administration',
@@ -142,7 +144,7 @@ describe('local team administrator', () => {
       expect(await login.text()).not.toContain('labs-local-inbox');
       auth.getUser.mockResolvedValue({ data: { user: admin }, error: null });
       const result = await authRoute(new Request((base ?? origin) + '/api/auth/me', { headers }));
-      expect(await result.json()).toEqual(normal);
+      expect(await result.json()).toEqual({ ...normal, displayName: 'Demo Admin', initials: 'DA' });
       const url = new URL((base ?? origin) + '/api/auth/demo');
       const demo = new Request(url, {
         method: 'POST',
@@ -218,12 +220,12 @@ describe('local team administrator', () => {
       data: { user: { ...user, user_metadata: metadata, app_metadata: metadata } },
       error: null,
     });
-    expect(await (await authRoute(request)).json()).toEqual(normal);
+    expect(await (await authRoute(request)).json()).toEqual({ ...normal, displayName: 'Worker', initials: 'W' });
     auth.getUser.mockResolvedValue({
       data: { user: { ...user, email: 'admin@example.gov' } },
       error: null,
     });
-    expect(await (await authRoute(request)).json()).toEqual(normal);
+    expect(await (await authRoute(request)).json()).toEqual({ ...normal, displayName: 'Admin', initials: 'A' });
     for (const candidate of [
       null,
       { ...admin, email_confirmed_at: null },
@@ -512,6 +514,8 @@ describe('government email access', () => {
     expect(await (await authRoute(me)).json()).toEqual({
       authenticated: true,
       authentication_enabled: true,
+      displayName: 'Worker',
+      initials: 'W',
     });
     auth.signOut.mockResolvedValue({ error: null });
     expect((await authRoute(post('logout'))).status).toBe(200);

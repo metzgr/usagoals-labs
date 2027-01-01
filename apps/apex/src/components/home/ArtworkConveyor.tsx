@@ -513,7 +513,7 @@ function DesktopArtworkConveyor({ reducedMotion }: { reducedMotion: boolean }) {
       {showStill ? (
         <div className="flex h-full items-center justify-between">
           {STATIC_PAIRS.map((pair) => (
-            <div key={pair[0]} className="flex h-full w-1/5 items-center justify-around sm:w-1/4">
+            <div key={pair[0]} className="flex h-full w-[22%] items-center justify-around xl:w-1/4">
               {pair.map((url) => (
                 <img
                   key={url}

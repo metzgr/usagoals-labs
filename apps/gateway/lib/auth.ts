@@ -162,23 +162,37 @@ async function signIn(request: Request, email: string, input: SignIn) {
   }
 }
 
+function accountLabel(email: string) {
+  const parts = email.split(/[+@]/, 1)[0].match(/[a-z0-9]+/g);
+  if (!parts) return { displayName: 'Account' };
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return {
+    displayName: parts.map((part) => part[0].toUpperCase() + part.slice(1)).join(' '),
+    initials: (parts[0][0] + last).toUpperCase(),
+  };
+}
+
 export async function authRoute(request: Request): Promise<Response> {
   const route = new URL(request.url).pathname;
   if (route === '/api/auth/me') {
     if (request.method !== 'GET') return json({ error: 'Use GET.' }, 405);
     const session = await checkSession(request);
     if (typeof session !== 'string' && session.status === 503) return session;
+    if (typeof session !== 'string') {
+      return json({ authenticated: false, authentication_enabled: true });
+    }
+    const demo = session === localAdminEmail(request);
     return json({
-      authenticated: typeof session === 'string',
+      authenticated: true,
       authentication_enabled: true,
-      team:
-        session === localAdminEmail(request)
-          ? {
-              role: 'team_admin',
-              organization: 'General Services Administration',
-              name: 'Performance Management',
-            }
-          : undefined,
+      ...(demo ? { displayName: 'Ivan Metzger', initials: 'IM' } : accountLabel(session)),
+      team: demo
+        ? {
+            role: 'team_admin',
+            organization: 'General Services Administration',
+            name: 'Performance Management',
+          }
+        : undefined,
     });
   }
   if (

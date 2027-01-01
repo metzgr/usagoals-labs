@@ -20,6 +20,8 @@ type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "unavailable
 type AuthContextValue = {
   authenticationEnabled: boolean;
   status: AuthStatus;
+  displayName?: string;
+  initials?: string;
   team: AuthenticationStatus["team"];
   logout: () => Promise<void>;
 };
@@ -59,6 +61,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       authenticationEnabled: session?.authentication_enabled ?? true,
+      displayName: session?.authenticated ? session.displayName : undefined,
+      initials: session?.authenticated ? session.initials : undefined,
       team: session?.authenticated ? session.team : undefined,
       logout,
       status,
